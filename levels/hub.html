@@ -3,39 +3,408 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>THE HUB - 枢纽（长隧道） | Backrooms 3D</title>
+  <title>THE HUB - 枢纽（公路隧道） | Backrooms 3D</title>
+
+  <!-- iOS 主屏幕网页 App 全屏铺满灵动岛 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0b0e17" />
+  <meta name="theme-color" content="#0a0704" />
+
   <style>
-    :root { --bg: #0b0e17; --panel: rgba(14, 19, 31, 0.72); --border: rgba(255, 255, 255, 0.14); --text: #e6ebf5; --muted: #93a1be; --accent: #d4b86a; }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; overscroll-behavior: none; }
-    #stage { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; }
-    #fadeMask { position: fixed; inset: 0; background: var(--bg); opacity: 1; pointer-events: auto; transition: opacity 0.28s ease; z-index: 999; }
+    :root {
+      --bg: #0a0704;
+      --panel: rgba(18, 12, 6, 0.72);
+      --panel-strong: rgba(14, 10, 6, 0.92);
+      --border: rgba(240, 186, 98, 0.22);
+      --text: #f3e9d6;
+      --muted: #b9a482;
+      --accent: #f0b64d;
+      --accent-soft: rgba(240, 182, 77, 0.18);
+      --open: #7ee2b8;
+      --danger: #ff453a;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-right: max(12px, env(safe-area-inset-right));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    #fadeMask {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      opacity: 1;
+      pointer-events: auto;
+      transition: opacity 0.3s ease;
+      z-index: 999;
+    }
     #fadeMask.ready { opacity: 0; pointer-events: none; }
-    .hud-top { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 20; }
-    .hud-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
-    .pill-btn { display: inline-flex; align-items: center; gap: 5px; padding: 8px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text); font-size: 13px; text-decoration: none; cursor: pointer; }
-    .level-tag { padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 12px; color: var(--muted); letter-spacing: 0.06em; pointer-events: auto; }
-    .hud-bottom { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; z-index: 20; }
-    .mode-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: auto; }
-    .mode-btn { border: none; background: transparent; color: var(--muted); padding: 7px 14px; border-radius: 999px; font-size: 13px; cursor: pointer; }
-    .mode-btn.active { background: rgba(212, 184, 106, 0.18); color: var(--accent); font-weight: 600; }
-    @media (orientation: landscape) { .hud-bottom { justify-content: flex-end; } }
-    .toast { position: fixed; top: calc(max(12px, env(safe-area-inset-top)) + 48px); left: 50%; transform: translateX(-50%); max-width: min(90vw, 380px); padding: 9px 14px; border-radius: 10px; background: rgba(14, 19, 31, 0.9); border: 1px solid rgba(212, 184, 106, 0.4); color: var(--text); font-size: 12px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; z-index: 30; }
+
+    .hud-top {
+      position: fixed;
+      top: var(--safe-top);
+      left: var(--safe-left);
+      right: var(--safe-right);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
+      font-size: 12.5px;
+      line-height: 1;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.active {
+      border-color: rgba(240, 182, 77, 0.65);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .level-tag {
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 11.5px;
+      line-height: 1;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 46px);
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(90vw, 390px);
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(240, 182, 77, 0.45);
+      color: var(--text);
+      font-size: 12.5px;
+      text-align: center;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 60;
+    }
     .toast.show { opacity: 1; }
-    .doors-drawer { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 54px); background: rgba(14, 19, 31, 0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(212, 184, 106, 0.35); border-radius: 14px; padding: 12px; z-index: 15; max-width: 520px; margin: 0 auto; }
-    .doors-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
-    .doors-title { color: var(--accent); font-weight: 600; letter-spacing: 0.06em; }
-    .doors-tip { color: var(--muted); }
-    .doors-list { display: flex; flex-direction: column; gap: 6px; }
-    .door-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text); font-size: 13px; cursor: pointer; }
-    .door-btn.current { border-color: var(--accent); }
-    .door-btn.locked { opacity: 0.48; cursor: not-allowed; }
-    .door-code { font-size: 11px; color: var(--accent); letter-spacing: 0.08em; }
-    .door-name { flex: 1; text-align: left; }
-    .door-state { font-size: 12px; color: var(--muted); }
+
+    .door-prompt {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--safe-bottom) + 64px);
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(240, 182, 77, 0.6);
+      background: var(--panel-strong);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .door-prompt.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+    .door-prompt-code { color: var(--accent); font-weight: 700; letter-spacing: 0.06em; font-size: 12px; }
+    .door-prompt-action {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .door-prompt.locked { border-color: rgba(255, 255, 255, 0.22); }
+    .door-prompt.locked .door-prompt-action { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+
+    .hud-bottom {
+      position: fixed;
+      left: var(--safe-left);
+      right: var(--safe-right);
+      bottom: var(--safe-bottom);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: auto;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .doors-toggle { pointer-events: auto; }
+
+    .joystick {
+      position: fixed;
+      left: calc(var(--safe-left) + 8px);
+      bottom: calc(var(--safe-bottom) + 64px);
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 1px solid rgba(240, 182, 77, 0.26);
+      background: rgba(18, 12, 6, 0.36);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      touch-action: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+    }
+    .joystick.show { display: flex; }
+    .joystick-knob {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(240, 182, 77, 0.72);
+      background: rgba(240, 182, 77, 0.24);
+      pointer-events: none;
+      transform: translate(0, 0);
+      transition: transform 0.06s linear;
+    }
+
+    .control-hint {
+      position: fixed;
+      right: calc(var(--safe-right) + 4px);
+      bottom: calc(var(--safe-bottom) + 66px);
+      font-size: 11px;
+      color: rgba(243, 233, 214, 0.56);
+      text-align: right;
+      line-height: 1.45;
+      pointer-events: none;
+      z-index: 20;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .doors-drawer {
+      position: fixed;
+      left: var(--safe-left);
+      right: var(--safe-right);
+      bottom: calc(var(--safe-bottom) + 56px);
+      max-width: 460px;
+      margin: 0 auto;
+      max-height: min(56dvh, 420px);
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(240, 182, 77, 0.38);
+      border-radius: 16px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    }
+    .doors-drawer.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .doors-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .doors-title { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.05em; }
+    .doors-close {
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .doors-list {
+      overflow-y: auto;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .door-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.035);
+    }
+    .door-row.current { border-color: rgba(240, 182, 77, 0.58); background: rgba(240, 182, 77, 0.08); }
+    .door-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .door-code { font-size: 10.5px; color: var(--accent); letter-spacing: 0.1em; font-weight: 600; }
+    .door-name { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .door-actions { display: flex; align-items: center; gap: 5px; }
+    .mini-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-btn.enter {
+      border-color: rgba(126, 226, 184, 0.45);
+      background: rgba(126, 226, 184, 0.14);
+      color: var(--open);
+      font-weight: 600;
+    }
+    .mini-btn.locked { color: var(--muted); opacity: 0.65; }
+
+    .wire-legend {
+      position: fixed;
+      left: var(--safe-left);
+      top: calc(var(--safe-top) + 46px);
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      background: rgba(8, 16, 24, 0.8);
+      font-size: 11px;
+      color: #b7d7d2;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .wire-legend.show { display: flex; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    @media (orientation: landscape) {
+      .hud-bottom { justify-content: flex-end; }
+      .doors-drawer { left: auto; right: var(--safe-right); width: 340px; margin: 0; max-height: min(72dvh, 380px); }
+      .control-hint { bottom: calc(var(--safe-bottom) + 52px); right: var(--safe-right); }
+      .joystick { bottom: calc(var(--safe-bottom) + 12px); left: calc(var(--safe-left) + 12px); }
+    }
+
+    @media (max-width: 390px) {
+      .level-tag { display: none; }
+      .mode-btn { padding: 7px 10px; font-size: 12px; }
+    }
+
+    .webgl-error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 24px;
+      text-align: center;
+      background: var(--bg);
+      color: var(--text);
+      z-index: 1000;
+    }
   </style>
 </head>
 <body>
@@ -47,123 +416,1083 @@
       <a class="pill-btn" id="backHomeBtn" href="../index.html">← 大厅</a>
     </div>
     <div class="hud-group">
-      <span class="level-tag" id="modeLabel">THE HUB · 环绕</span>
-      <button class="pill-btn" id="orientBtn" type="button">⟳ 横屏</button>
+      <span class="level-tag" id="modeLabel">THE HUB · 漫游</span>
+      <button class="pill-btn" id="audioBtn" type="button" aria-label="环境音效">♪ 静音</button>
+      <button class="pill-btn" id="orientBtn" type="button" aria-label="切换横竖屏">⟳ 横屏</button>
     </div>
   </header>
 
+  <div class="wire-legend" id="wireLegend">
+    <div class="legend-item"><span class="dot" style="background:#5eead4"></span>拱形隧道主脊与肋环</div>
+    <div class="legend-item"><span class="dot" style="background:#f5d56d"></span>已开放层级传送门</div>
+    <div class="legend-item"><span class="dot" style="background:#64748b"></span>未开放 / 待建模门</div>
+    <div class="legend-item"><span class="dot" style="background:#fb7185"></span>当前所在位置</div>
+  </div>
+
   <div class="toast" id="toast"></div>
 
-  <section class="doors-drawer" id="doorsDrawer">
+  <div class="joystick" id="joystick" aria-hidden="true">
+    <div class="joystick-knob" id="joystickKnob"></div>
+  </div>
+  <div class="control-hint" id="controlHint">左下摇杆移动 · 拖动转向</div>
+
+  <button class="door-prompt" id="doorPrompt" type="button">
+    <span class="door-prompt-code" id="promptCode">DOOR 00</span>
+    <span id="promptName">Level 0 · 教学关卡</span>
+    <span class="door-prompt-action" id="promptAction">进入 →</span>
+  </button>
+
+  <section class="doors-drawer" id="doorsDrawer" aria-label="枢纽门牌列表">
     <div class="doors-head">
-      <span class="doors-title">隧道门牌 · 通向各层级</span>
-      <span class="doors-tip" id="spawnInfo">起点</span>
+      <span class="doors-title">隧道门牌（8 扇）</span>
+      <button class="doors-close" id="doorsClose" type="button" aria-label="关闭门牌列表">×</button>
     </div>
     <div class="doors-list" id="doorsList"></div>
   </section>
 
   <footer class="hud-bottom">
-    <div class="mode-switch" role="tablist">
-      <button class="mode-btn active" data-mode="orbit" type="button">微缩环绕</button>
-      <button class="mode-btn" data-mode="walk" type="button">第一人称</button>
+    <div class="mode-switch" role="tablist" aria-label="视角模式">
+      <button class="mode-btn" data-mode="orbit" type="button">微缩环绕</button>
+      <button class="mode-btn active" data-mode="walk" type="button">第一人称</button>
       <button class="mode-btn" data-mode="wire" type="button">线框拓扑</button>
     </div>
+    <button class="pill-btn doors-toggle" id="doorsToggle" type="button">门牌</button>
   </footer>
 
+  <div class="webgl-error" id="webglError">
+    <strong style="color:#f0b64d;">无法初始化 3D 渲染器</strong>
+    <span style="font-size:13px;color:#b9a482;max-width:300px;line-height:1.5;">请确认网络连接可加载 Three.js，并且浏览器已启用 WebGL。</span>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    const LEVEL_CODE = "THE HUB";
-    const params = new URLSearchParams(window.location.search);
-    const fadeMask = document.getElementById("fadeMask");
-    const toastEl = document.getElementById("toast");
+    (function () {
+      "use strict";
 
-    function navigateWithFade(url) {
-      fadeMask.classList.remove("ready");
-      setTimeout(() => { window.location.href = url; }, 240);
-    }
+      // ------------------------------------------------------------------
+      // 1. 枢纽门牌配置表
+      // ------------------------------------------------------------------
+      const DOORS = [
+        { id: "level-000", code: "DOOR 00", title: "Level 0 · 教学关卡", file: "./level-000.html", side: -1, z: -12, status: "ready" },
+        { id: "level-001", code: "DOOR 01", title: "Level 1 · 宜居地带", file: "./level-001.html", side:  1, z: -12, status: "wip" },
+        { id: "level-002", code: "DOOR 02", title: "Level 2 · 管道噩梦", file: "./level-002.html", side: -1, z:   2, status: "wip" },
+        { id: "level-003", code: "DOOR 03", title: "Level 3 · 发电站",   file: "./level-003.html", side:  1, z:   2, status: "wip" },
+        { id: "level-004", code: "DOOR 04", title: "Level 4 · 废弃办公室", file: "./level-004.html", side: -1, z:  16, status: "wip" },
+        { id: "level-011", code: "DOOR 11", title: "Level 11 · 无尽城市", file: "./level-011.html", side:  1, z:  16, status: "wip" },
+        { id: "level-037", code: "DOOR 37", title: "Level 37 · 崇高泳池", file: "./level-037.html", side: -1, z:  30, status: "wip" },
+        { id: "level-fun", code: "DOOR FUN", title: "Level Fun =)",      file: "./level-fun.html", side:  1, z:  30, status: "wip" }
+      ];
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
-    }
+      // 拱形马蹄形公路隧道几何参数（1:1 真实隧道比例）
+      const TUNNEL_LEN = 112;
+      const TUNNEL_Z_MIN = -36;
+      const TUNNEL_Z_MAX = TUNNEL_Z_MIN + TUNNEL_LEN; // 76
+      const TUNNEL_Z_MID = (TUNNEL_Z_MIN + TUNNEL_Z_MAX) / 2;
+      const ARCH_RADIUS = 5.6;     // 拱壁半径（总宽 11.2m）
+      const WALL_RISE = 1.65;      // 底部直墙高度（过渡到圆弧拱顶）
+      const ROAD_HALF_W = 4.35;    // 沥青车道半宽
+      const CURB_H = 0.24;         // 两侧检修道台阶高度
+      const EYE_HEIGHT = 1.72;     // 第一人称视线高度
 
-    window.addEventListener("load", () => requestAnimationFrame(() => fadeMask.classList.add("ready")));
-    window.addEventListener("pageshow", () => fadeMask.classList.add("ready"));
-    document.getElementById("backHomeBtn").addEventListener("click", (e) => { e.preventDefault(); navigateWithFade("../index.html"); });
+      const params = new URLSearchParams(window.location.search);
+      const spawnId = params.get("spawn");
 
-    const orientBtn = document.getElementById("orientBtn");
-    let lockedLandscape = false;
-    orientBtn.addEventListener("click", async () => {
-      if (screen.orientation && typeof screen.orientation.lock === "function") {
-        try {
-          await screen.orientation.lock(lockedLandscape ? "portrait" : "landscape");
-          lockedLandscape = !lockedLandscape;
-          orientBtn.textContent = lockedLandscape ? "⟳ 竖屏" : "⟳ 横屏";
-          return;
-        } catch (_) {}
+      // UI refs
+      const fadeMask = document.getElementById("fadeMask");
+      const toastEl = document.getElementById("toast");
+      const modeLabel = document.getElementById("modeLabel");
+      const orientBtn = document.getElementById("orientBtn");
+      const audioBtn = document.getElementById("audioBtn");
+      const doorsDrawer = document.getElementById("doorsDrawer");
+      const doorsToggle = document.getElementById("doorsToggle");
+      const doorsClose = document.getElementById("doorsClose");
+      const doorsList = document.getElementById("doorsList");
+      const wireLegend = document.getElementById("wireLegend");
+      const joystickEl = document.getElementById("joystick");
+      const joystickKnob = document.getElementById("joystickKnob");
+      const controlHint = document.getElementById("controlHint");
+      const doorPrompt = document.getElementById("doorPrompt");
+      const promptCode = document.getElementById("promptCode");
+      const promptName = document.getElementById("promptName");
+      const promptAction = document.getElementById("promptAction");
+
+      function showToast(msg, ms = 2500) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), ms);
       }
-      showToast("横屏体验更佳：请在手机控制中心关闭「竖排方向锁定」后横拿设备");
-    });
 
-    let currentMode = "orbit";
-    const modeLabel = document.getElementById("modeLabel");
-    const modeNames = { orbit: "环绕", walk: "漫游", wire: "线框" };
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        currentMode = btn.dataset.mode;
-        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        modeLabel.textContent = `${LEVEL_CODE} · ${modeNames[currentMode]}`;
-        drawPlaceholder();
+      function navigateWithFade(url) {
+        fadeMask.classList.remove("ready");
+        setTimeout(() => { window.location.href = url; }, 260);
+      }
+
+      window.addEventListener("load", () => requestAnimationFrame(() => fadeMask.classList.add("ready")));
+      window.addEventListener("pageshow", () => fadeMask.classList.add("ready"));
+      document.getElementById("backHomeBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        navigateWithFade("../index.html");
       });
-    });
 
-    const canvas = document.getElementById("stage");
-    const ctx = canvas.getContext("2d");
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawPlaceholder();
-    }
-    function drawPlaceholder() {
-      const w = window.innerWidth, h = window.innerHeight, cx = w / 2, cy = h / 2;
-      ctx.fillStyle = "#0b0e17";
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = currentMode === "wire" ? "rgba(126,226,184,0.55)" : currentMode === "walk" ? "rgba(212,184,106,0.5)" : "rgba(138,151,180,0.32)";
-      ctx.lineWidth = 1;
-      const maxR = Math.max(w, h) * 0.52;
-      for (let i = 1; i <= 5; i++) {
-        const s = i / 5, rw = maxR * s * 1.1, rh = maxR * s * 0.72;
-        ctx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+      let lockedLandscape = false;
+      orientBtn.addEventListener("click", async () => {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          try {
+            await screen.orientation.lock(lockedLandscape ? "portrait" : "landscape");
+            lockedLandscape = !lockedLandscape;
+            orientBtn.textContent = lockedLandscape ? "⟳ 竖屏" : "⟳ 横屏";
+            return;
+          } catch (_) {}
+        }
+        showToast("横屏体验更佳：请在控制中心关闭「竖排方向锁定」后横拿设备");
+      });
+
+      doorsToggle.addEventListener("click", () => {
+        const open = doorsDrawer.classList.toggle("open");
+        doorsToggle.classList.toggle("active", open);
+      });
+      doorsClose.addEventListener("click", () => {
+        doorsDrawer.classList.remove("open");
+        doorsToggle.classList.remove("active");
+      });
+
+      // ------------------------------------------------------------------
+      // 2. Web Audio 隧道低频风机嗡鸣
+      // ------------------------------------------------------------------
+      let audioCtx = null, masterGain = null, audioOn = false;
+      function toggleAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) { showToast("当前浏览器不支持环境音效"); return; }
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.0;
+            masterGain.connect(audioCtx.destination);
+
+            const osc1 = audioCtx.createOscillator();
+            osc1.type = "sine"; osc1.frequency.value = 54;
+            const g1 = audioCtx.createGain(); g1.gain.value = 0.14;
+            osc1.connect(g1).connect(masterGain); osc1.start();
+
+            const osc2 = audioCtx.createOscillator();
+            osc2.type = "triangle"; osc2.frequency.value = 108;
+            const g2 = audioCtx.createGain(); g2.gain.value = 0.028;
+            osc2.connect(g2).connect(masterGain); osc2.start();
+
+            const bufLen = audioCtx.sampleRate * 2;
+            const buf = audioCtx.createBuffer(1, bufLen, audioCtx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * 0.3;
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buf; noise.loop = true;
+            const lp = audioCtx.createBiquadFilter();
+            lp.type = "lowpass"; lp.frequency.value = 175;
+            const gn = audioCtx.createGain(); gn.gain.value = 0.22;
+            noise.connect(lp).connect(gn).connect(masterGain);
+            noise.start();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          audioOn = !audioOn;
+          masterGain.gain.setTargetAtTime(audioOn ? 0.48 : 0.0, audioCtx.currentTime, 0.14);
+          audioBtn.textContent = audioOn ? "♪ 嗡鸣开" : "♪ 静音";
+          audioBtn.classList.toggle("active", audioOn);
+        } catch (_) {
+          showToast("无法启动音效");
+        }
       }
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(w, h); ctx.moveTo(w, 0); ctx.lineTo(0, h); ctx.stroke();
-      ctx.fillStyle = "#d4b86a"; ctx.font = "600 13px system-ui, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("THE HUB · 枢纽（长隧道）", cx, cy - 8);
-      ctx.fillStyle = "#8a97b4"; ctx.font = "12px system-ui, sans-serif";
-      ctx.fillText("占位画布（当前视角：" + modeNames[currentMode] + "）", cx, cy + 16);
-    }
-    window.addEventListener("resize", resize);
-    window.addEventListener("orientationchange", () => setTimeout(resize, 120));
-    resize();
+      audioBtn.addEventListener("click", toggleAudio);
 
-    const DOORS = [
-      { id: "level-000", code: "DOOR 00", title: "Level 0 · 教学关卡", file: "./level-000.html", status: "ready" },
-      { id: "level-001", code: "DOOR 01", title: "Level 1 · 宜居地带", file: "./level-001.html", status: "wip" },
-      { id: "level-002", code: "DOOR 02", title: "Level 2 · 管道噩梦", file: "./level-002.html", status: "wip" }
-    ];
-    const spawn = params.get("spawn");
-    if (spawn) document.getElementById("spawnInfo").textContent = "已回到门前：" + spawn.toUpperCase();
-    const doorsList = document.getElementById("doorsList");
-    DOORS.forEach(door => {
-      const btn = document.createElement("button");
-      btn.className = "door-btn" + (door.id === spawn ? " current" : "") + (door.status === "wip" ? " locked" : "");
-      btn.innerHTML = `<span class="door-code">${door.code}</span><span class="door-name">${door.title}</span><span class="door-state">${door.status === "ready" ? "进入 →" : "未开放"}</span>`;
-      if (door.status === "ready") btn.addEventListener("click", () => navigateWithFade(`${door.file}?from=hub`));
-      doorsList.appendChild(btn);
-    });
+      // ------------------------------------------------------------------
+      // 3. 初始化 Three.js
+      // ------------------------------------------------------------------
+      const canvas = document.getElementById("stage");
+      if (typeof THREE === "undefined") {
+        document.getElementById("webglError").style.display = "flex";
+        fadeMask.classList.add("ready");
+        return;
+      }
+
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      } catch (e) {
+        document.getElementById("webglError").style.display = "flex";
+        fadeMask.classList.add("ready");
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050302);
+      const tunnelFog = new THREE.FogExp2(0x080502, 0.021);
+      const orbitFog = new THREE.FogExp2(0x090705, 0.006);
+      const wireFog = new THREE.FogExp2(0x050a11, 0.0065);
+      scene.fog = tunnelFog;
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 200);
+
+      // ------------------------------------------------------------------
+      // 4. 程序化纹理：暖琥珀拱形混凝土、沥青虚线公路、光晕、警示牌、门牌
+      // ------------------------------------------------------------------
+      function makeArchConcreteTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const g = c.getContext("2d");
+
+        // 温暖水泥底色
+        g.fillStyle = "#5b4831";
+        g.fillRect(0, 0, 512, 512);
+
+        // 细腻水泥气孔与斑驳肌理
+        for (let i = 0; i < 9000; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const v = 55 + Math.floor(Math.random() * 65);
+          const a = 0.05 + Math.random() * 0.11;
+          g.fillStyle = `rgba(${v + 18},${v + 2},${Math.max(10, v - 22)},${a})`;
+          g.fillRect(x, y, 2 + Math.random() * 2.5, 2 + Math.random() * 2.5);
+        }
+
+        // 隧道衬砌环缝（模拟盾构/现浇隧道管片）
+        g.strokeStyle = "rgba(22, 15, 8, 0.58)";
+        g.lineWidth = 4;
+        for (let y = 0; y < 512; y += 128) {
+          g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
+        }
+        g.strokeStyle = "rgba(26, 18, 10, 0.32)";
+        g.lineWidth = 2;
+        for (let x = 0; x < 512; x += 128) {
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke();
+        }
+
+        // 底部微弱污渍与顶部烟熏
+        const gr = g.createLinearGradient(0, 0, 512, 0);
+        gr.addColorStop(0.0, "rgba(18, 12, 6, 0.42)");
+        gr.addColorStop(0.18, "rgba(20, 14, 8, 0.06)");
+        gr.addColorStop(0.5, "rgba(15, 10, 5, 0.28)");
+        gr.addColorStop(0.82, "rgba(20, 14, 8, 0.06)");
+        gr.addColorStop(1.0, "rgba(18, 12, 6, 0.42)");
+        g.fillStyle = gr;
+        g.fillRect(0, 0, 512, 512);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 14);
+        return tex;
+      }
+
+      function makeRoadTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const g = c.getContext("2d");
+
+        // 暖色灯光下的深灰棕沥青路面
+        g.fillStyle = "#2b2116";
+        g.fillRect(0, 0, 512, 512);
+
+        // 粗粝沥青颗粒
+        for (let i = 0; i < 12000; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 512;
+          const v = 24 + Math.floor(Math.random() * 38);
+          g.fillStyle = `rgba(${v + 12},${v + 2},${Math.max(8, v - 10)},0.22)`;
+          g.fillRect(x, y, 2, 2);
+        }
+
+        // 车轮轻微碾压光泽带
+        g.fillStyle = "rgba(12, 9, 5, 0.28)";
+        g.fillRect(104, 0, 74, 512);
+        g.fillRect(334, 0, 74, 512);
+
+        // 两侧白色连续边线
+        g.fillStyle = "rgba(242, 224, 186, 0.72)";
+        g.fillRect(16, 0, 12, 512);
+        g.fillRect(484, 0, 12, 512);
+
+        // 中央白色虚线（参考图 2、3 标志性透视引导线）
+        g.fillStyle = "rgba(246, 232, 198, 0.86)";
+        g.fillRect(249, 44, 14, 168);
+        g.fillRect(249, 300, 14, 168);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 14);
+        return tex;
+      }
+
+      function makeCurbTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 512;
+        const g = c.getContext("2d");
+        g.fillStyle = "#5c4a33";
+        g.fillRect(0, 0, 256, 512);
+        for (let i = 0; i < 3200; i++) {
+          const x = Math.random() * 256, y = Math.random() * 512;
+          const v = 60 + Math.floor(Math.random() * 55);
+          g.fillStyle = `rgba(${v + 12},${v},${Math.max(15, v - 18)},0.14)`;
+          g.fillRect(x, y, 2, 2);
+        }
+        g.strokeStyle = "rgba(22, 16, 10, 0.5)";
+        g.lineWidth = 3;
+        for (let y = 0; y < 512; y += 64) {
+          g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 20);
+        return tex;
+      }
+
+      function makeGlowSpriteTexture(innerColor, midColor) {
+        const c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        const g = c.getContext("2d");
+        const rg = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+        rg.addColorStop(0.0, innerColor);
+        rg.addColorStop(0.28, midColor);
+        rg.addColorStop(1.0, "rgba(0,0,0,0)");
+        g.fillStyle = rg;
+        g.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeLaneSignTexture(type) {
+        const c = document.createElement("canvas");
+        c.width = 128; c.height = 128;
+        const g = c.getContext("2d");
+        g.fillStyle = "#0b0909";
+        g.fillRect(0, 0, 128, 128);
+        g.strokeStyle = "#2b2323";
+        g.lineWidth = 6;
+        g.strokeRect(4, 4, 120, 120);
+
+        g.strokeStyle = "#ff3b30";
+        g.lineWidth = 9;
+        g.lineCap = "round";
+        g.lineJoin = "round";
+        g.shadowColor = "#ff2d20";
+        g.shadowBlur = 14;
+
+        if (type === "warn") {
+          g.beginPath();
+          g.moveTo(64, 24);
+          g.lineTo(102, 96);
+          g.lineTo(26, 96);
+          g.closePath();
+          g.stroke();
+          g.fillStyle = "#ff3b30";
+          g.fillRect(60, 48, 8, 26);
+          g.fillRect(60, 81, 8, 8);
+        } else {
+          g.beginPath();
+          g.moveTo(30, 30); g.lineTo(98, 98);
+          g.moveTo(98, 30); g.lineTo(30, 98);
+          g.stroke();
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeBlueInfoSignTexture() {
+        const c = document.createElement("canvas");
+        c.width = 96; c.height = 96;
+        const g = c.getContext("2d");
+        g.fillStyle = "#0f4f8a";
+        g.fillRect(0, 0, 96, 96);
+        g.strokeStyle = "#9bd2ff";
+        g.lineWidth = 5;
+        g.strokeRect(5, 5, 86, 86);
+        g.fillStyle = "#e8f5ff";
+        g.fillRect(28, 22, 40, 52);
+        g.fillStyle = "#0f4f8a";
+        g.fillRect(36, 30, 10, 36);
+        g.fillStyle = "#7dd3fc";
+        g.beginPath();
+        g.arc(60, 36, 6, 0, Math.PI * 2);
+        g.fill();
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeWallPlaqueTexture(door) {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 72;
+        const g = c.getContext("2d");
+        g.fillStyle = door.status === "ready" ? "#261b0c" : "#12100e";
+        g.fillRect(0, 0, 256, 72);
+        g.strokeStyle = door.status === "ready" ? "#f5c25b" : "#5e4c36";
+        g.lineWidth = 4;
+        g.strokeRect(3, 3, 250, 66);
+        g.fillStyle = door.status === "ready" ? "#ffd97d" : "#a89378";
+        g.font = "bold 26px system-ui, sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText(door.code, 128, 26);
+        g.fillStyle = door.status === "ready" ? "#7ee2b8" : "#7d6d58";
+        g.font = "600 16px system-ui, sans-serif";
+        g.fillText(door.status === "ready" ? "OPEN · LEVEL 0" : "LOCKED", 128, 52);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // ------------------------------------------------------------------
+      // 5. 构建主场景（拱形公路隧道）与线框拓扑层
+      // ------------------------------------------------------------------
+      const solidGroup = new THREE.Group();
+      const wireGroup = new THREE.Group();
+      scene.add(solidGroup);
+      scene.add(wireGroup);
+
+      // 温暖钠灯底光
+      const hemiLight = new THREE.HemisphereLight(0xd99b3c, 0x2a1d10, 0.58);
+      solidGroup.add(hemiLight);
+
+      const archTex = makeArchConcreteTexture();
+      const roadTex = makeRoadTexture();
+      const curbTex = makeCurbTexture();
+      const amberGlowTex = makeGlowSpriteTexture("rgba(255,244,200,1)", "rgba(245,172,62,0.52)");
+      const redGlowTex = makeGlowSpriteTexture("rgba(255,140,120,0.95)", "rgba(255,48,36,0.42)");
+      const warnSignTex = makeLaneSignTexture("warn");
+      const crossSignTex = makeLaneSignTexture("cross");
+      const blueInfoTex = makeBlueInfoSignTexture();
+
+      // 拱形混凝土壳体（Half-cylinder vault + 两侧竖直裙墙，内面渲染）
+      const archGeo = new THREE.CylinderGeometry(ARCH_RADIUS, ARCH_RADIUS, TUNNEL_LEN, 40, 1, true, 0, Math.PI);
+      // CylinderGeometry 默认沿 Y 轴，旋转使其沿 Z 轴且拱顶朝 +Y
+      archGeo.rotateZ(Math.PI / 2);
+      archGeo.rotateY(Math.PI / 2);
+      const archMat = new THREE.MeshStandardMaterial({
+        map: archTex,
+        roughness: 0.9,
+        metalness: 0.05,
+        side: THREE.DoubleSide
+      });
+      const archVault = new THREE.Mesh(archGeo, archMat);
+      archVault.position.set(0, WALL_RISE, TUNNEL_Z_MID);
+      solidGroup.add(archVault);
+
+      // 拱顶以下两侧直墙（y: 0 -> WALL_RISE）
+      const lowerWallMat = new THREE.MeshStandardMaterial({
+        color: 0x4b3b28,
+        roughness: 0.92,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      });
+      const lowerLeft = new THREE.Mesh(new THREE.PlaneGeometry(TUNNEL_LEN, WALL_RISE), lowerWallMat);
+      lowerLeft.rotation.y = Math.PI / 2;
+      lowerLeft.position.set(-ARCH_RADIUS, WALL_RISE / 2, TUNNEL_Z_MID);
+      solidGroup.add(lowerLeft);
+
+      const lowerRight = new THREE.Mesh(new THREE.PlaneGeometry(TUNNEL_LEN, WALL_RISE), lowerWallMat);
+      lowerRight.rotation.y = -Math.PI / 2;
+      lowerRight.position.set(ARCH_RADIUS, WALL_RISE / 2, TUNNEL_Z_MID);
+      solidGroup.add(lowerRight);
+
+      // 沥青公路路面
+      const roadMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(ROAD_HALF_W * 2, TUNNEL_LEN),
+        new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.68, metalness: 0.12 })
+      );
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.set(0, 0, TUNNEL_Z_MID);
+      solidGroup.add(roadMesh);
+
+      // 两侧抬高检修道台阶（Curb Walkways）
+      const curbW = ARCH_RADIUS - ROAD_HALF_W + 0.12;
+      const curbMat = new THREE.MeshStandardMaterial({ map: curbTex, roughness: 0.84, metalness: 0.08 });
+      const leftCurb = new THREE.Mesh(new THREE.BoxGeometry(curbW, CURB_H, TUNNEL_LEN), curbMat);
+      leftCurb.position.set(-ROAD_HALF_W - curbW / 2, CURB_H / 2, TUNNEL_Z_MID);
+      solidGroup.add(leftCurb);
+
+      const rightCurb = new THREE.Mesh(new THREE.BoxGeometry(curbW, CURB_H, TUNNEL_LEN), curbMat);
+      rightCurb.position.set(ROAD_HALF_W + curbW / 2, CURB_H / 2, TUNNEL_Z_MID);
+      solidGroup.add(rightCurb);
+
+      // 隧道两端纯黑深渊封板（参考图无尽幽深感）
+      const abyssMat = new THREE.MeshBasicMaterial({ color: 0x030201 });
+      const abyssGeo = new THREE.CircleGeometry(ARCH_RADIUS + 1.2, 32);
+      const endNorth = new THREE.Mesh(abyssGeo, abyssMat);
+      endNorth.position.set(0, WALL_RISE, TUNNEL_Z_MIN);
+      solidGroup.add(endNorth);
+
+      const endSouth = new THREE.Mesh(abyssGeo, abyssMat);
+      endSouth.rotation.y = Math.PI;
+      endSouth.position.set(0, WALL_RISE, TUNNEL_Z_MAX);
+      solidGroup.add(endSouth);
+
+      // 顶部双排金属灯轨（Cable Trays）
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x3a2e1e, roughness: 0.55, metalness: 0.6 });
+      const railX = 1.95;
+      const railY = WALL_RISE + Math.sqrt(Math.max(0.1, ARCH_RADIUS * ARCH_RADIUS - railX * railX)) - 0.12;
+      [-railX, railX].forEach(rx => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.12, TUNNEL_LEN), railMat);
+        rail.position.set(rx, railY, TUNNEL_Z_MID);
+        solidGroup.add(rail);
+      });
+
+      // 两侧黑色重型工业管道 + 支架
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x1c150e, roughness: 0.52, metalness: 0.65 });
+      const pipeX = 4.55;
+      const pipeY = WALL_RISE + Math.sqrt(Math.max(0.1, ARCH_RADIUS * ARCH_RADIUS - pipeX * pipeX)) - 0.2;
+      [-pipeX, pipeX].forEach(px => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, TUNNEL_LEN, 12), pipeMat);
+        pipe.rotation.x = Math.PI / 2;
+        pipe.position.set(px, pipeY, TUNNEL_Z_MID);
+        solidGroup.add(pipe);
+      });
+
+      // 拱形隧道双排钠灯 + 光晕 + 红色路缘道钉（Cat-eye）
+      const lampBulbMat = new THREE.MeshBasicMaterial({ color: 0xfff0c2 });
+      const lampHousingMat = new THREE.MeshStandardMaterial({ color: 0x1f1912, metalness: 0.5, roughness: 0.6 });
+      const flickerLights = [];
+      const catEyeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+
+      for (let z = TUNNEL_Z_MIN + 4; z <= TUNNEL_Z_MAX - 4; z += 7.5) {
+        [-railX, railX].forEach(rx => {
+          const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.14, 10), lampHousingMat);
+          housing.position.set(rx, railY - 0.1, z);
+          solidGroup.add(housing);
+
+          const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.15, 10), lampBulbMat);
+          bulb.rotation.x = Math.PI / 2;
+          bulb.position.set(rx, railY - 0.175, z);
+          solidGroup.add(bulb);
+
+          const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: amberGlowTex,
+            color: 0xffc668,
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          glow.position.set(rx, railY - 0.22, z);
+          glow.scale.set(2.4, 1.8, 1);
+          solidGroup.add(glow);
+        });
+
+        // 在拱壁两侧均匀布置暖琥珀色点光源（还原参考图经典扇形暖光斑！）
+        if (Math.round(z) % 15 === 0 || z === -17 || z === -2 || z === 13 || z === 28 || z === 43 || z === 58) {
+          const pl = new THREE.PointLight(0xf5a638, 1.45, 19, 1.55);
+          pl.position.set(0, railY - 0.55, z);
+          solidGroup.add(pl);
+          if (Math.abs(z - 13) < 2 || Math.abs(z - 43) < 2) {
+            flickerLights.push({ light: pl, phase: z * 0.55 });
+          }
+        }
+      }
+
+      // 两侧红点路缘反光灯（Cat-eye）
+      for (let z = TUNNEL_Z_MIN + 2; z <= TUNNEL_Z_MAX - 2; z += 4.2) {
+        [-ROAD_HALF_W - 0.08, ROAD_HALF_W + 0.08].forEach(cx => {
+          const dot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.14), catEyeMat);
+          dot.position.set(cx, CURB_H - 0.04, z);
+          solidGroup.add(dot);
+
+          const rg = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: redGlowTex,
+            transparent: true,
+            opacity: 0.55,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          rg.position.set(cx, CURB_H - 0.02, z);
+          rg.scale.set(0.55, 0.42, 1);
+          solidGroup.add(rg);
+        });
+      }
+
+      // 顶部悬挂红色警告/叉号车道指示牌（⚠ × | ⚠ ×）
+      const gantryZs = [-4, 24, 52];
+      const warnMat = new THREE.MeshBasicMaterial({ map: warnSignTex });
+      const crossMat = new THREE.MeshBasicMaterial({ map: crossSignTex });
+      const boxBackMat = new THREE.MeshStandardMaterial({ color: 0x161210, roughness: 0.7, metalness: 0.5 });
+
+      gantryZs.forEach(gz => {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.08, 0.08), pipeMat);
+        bar.position.set(0, railY - 0.85, gz);
+        solidGroup.add(bar);
+
+        [-railX, railX].forEach(sx => {
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 0.06), pipeMat);
+          strut.position.set(sx, railY - 0.44, gz);
+          solidGroup.add(strut);
+        });
+
+        const signConfigs = [
+          { x: -1.7, mat: warnMat },
+          { x: -0.95, mat: crossMat },
+          { x:  0.95, mat: warnMat },
+          { x:  1.7, mat: crossMat }
+        ];
+        signConfigs.forEach(sc => {
+          const housing = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.64, 0.12), boxBackMat);
+          housing.position.set(sc.x, railY - 1.05, gz);
+          solidGroup.add(housing);
+
+          const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), sc.mat);
+          frontFace.position.set(sc.x, railY - 1.05, gz + 0.066);
+          solidGroup.add(frontFace);
+
+          const backFace = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58), sc.mat);
+          backFace.rotation.y = Math.PI;
+          backFace.position.set(sc.x, railY - 1.05, gz - 0.066);
+          solidGroup.add(backFace);
+        });
+      });
+
+      // 拱顶双联射流排风机（参考图 3 细节）
+      const fanBlades = [];
+      [8, 38].forEach(fz => {
+        [-0.78, 0.78].forEach(fx => {
+          const fanGroup = new THREE.Group();
+          fanGroup.position.set(fx, railY - 0.42, fz);
+          const casing = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.52, 0.52, 1.35, 16, 1, true),
+            new THREE.MeshStandardMaterial({ color: 0x1e1914, metalness: 0.65, roughness: 0.48, side: THREE.DoubleSide })
+          );
+          casing.rotation.x = Math.PI / 2;
+          fanGroup.add(casing);
+
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.1, 0.04), new THREE.MeshStandardMaterial({ color: 0x3b3126 }));
+          fanGroup.add(blade);
+          fanBlades.push(blade);
+          solidGroup.add(fanGroup);
+        });
+      });
+
+      // ------------------------------------------------------------------
+      // 6. 构建 8 扇嵌入拱壁的门 + 门牌 + 线框拓扑层
+      // ------------------------------------------------------------------
+      const doorMeshes = [];
+      const wireLineMat = new THREE.LineBasicMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.48 });
+
+      // 线框拱环
+      for (let z = TUNNEL_Z_MIN; z <= TUNNEL_Z_MAX; z += 8) {
+        const pts = [];
+        pts.push(new THREE.Vector3(-ARCH_RADIUS, 0, z));
+        for (let i = 0; i <= 20; i++) {
+          const a = Math.PI - (i / 20) * Math.PI;
+          pts.push(new THREE.Vector3(Math.cos(a) * ARCH_RADIUS, WALL_RISE + Math.sin(a) * ARCH_RADIUS, z));
+        }
+        pts.push(new THREE.Vector3(ARCH_RADIUS, 0, z));
+        wireGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireLineMat));
+      }
+
+      // 线框主脊线与路面边线
+      wireGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 1.2, TUNNEL_Z_MIN), new THREE.Vector3(0, 1.2, TUNNEL_Z_MAX)]),
+        new THREE.LineBasicMaterial({ color: 0x5eead4 })
+      ));
+      [-ROAD_HALF_W, ROAD_HALF_W].forEach(rx => {
+        wireGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(rx, 0.05, TUNNEL_Z_MIN), new THREE.Vector3(rx, 0.05, TUNNEL_Z_MAX)]),
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
+        ));
+      });
+
+      const camMarker = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42, 0),
+        new THREE.MeshBasicMaterial({ color: 0xfb7185 })
+      );
+      wireGroup.add(camMarker);
+
+      DOORS.forEach(door => {
+        const xWall = door.side * (ARCH_RADIUS - 0.06);
+        const faceDir = -door.side;
+
+        const doorGroup = new THREE.Group();
+        doorGroup.position.set(xWall, CURB_H, door.z);
+        doorGroup.rotation.y = door.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+
+        // 凹陷暗门框
+        const recess = new THREE.Mesh(
+          new THREE.BoxGeometry(1.38, 2.38, 0.24),
+          new THREE.MeshStandardMaterial({ color: 0x16110b, roughness: 0.9 })
+        );
+        recess.position.set(0, 1.19, 0.02);
+        doorGroup.add(recess);
+
+        // 门扇
+        const isOpen = door.status === "ready";
+        const doorMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.16, 2.22, 0.12),
+          new THREE.MeshStandardMaterial({
+            color: isOpen ? 0x5a4720 : 0x110e0b,
+            roughness: 0.72,
+            metalness: 0.25,
+            emissive: isOpen ? new THREE.Color(0x6b4e14) : new THREE.Color(0x000000),
+            emissiveIntensity: isOpen ? 0.65 : 0
+          })
+        );
+        doorMesh.position.set(0, 1.11, 0.14);
+        doorMesh.userData = { door };
+        doorGroup.add(doorMesh);
+        doorMeshes.push(doorMesh);
+
+        // 门缝金色溢出（仅已开放层级 DOOR 00）
+        if (isOpen) {
+          const slit = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.16, 0.09),
+            new THREE.MeshBasicMaterial({ color: 0xffe49c })
+          );
+          slit.position.set(0, 0.05, 0.21);
+          doorGroup.add(slit);
+
+          const pGlow = new THREE.PointLight(0xffcb62, 1.3, 8.5, 1.6);
+          pGlow.position.set(0, 1.25, 0.9);
+          doorGroup.add(pGlow);
+        }
+
+        // 蓝色紧急出口小灯牌（参考图 3 两侧墙面细节）
+        const infoSign = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: blueInfoTex }));
+        infoSign.position.set(-0.98, 1.62, 0.12);
+        doorGroup.add(infoSign);
+
+        // 层级门牌
+        const plaque = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.48, 0.42),
+          new THREE.MeshBasicMaterial({ map: makeWallPlaqueTexture(door) })
+        );
+        plaque.position.set(0, 2.72, 0.12);
+        doorGroup.add(plaque);
+
+        solidGroup.add(doorGroup);
+
+        // 线框节点与连线
+        const wNode = new THREE.Mesh(
+          new THREE.SphereGeometry(isOpen ? 0.36 : 0.22, 12, 12),
+          new THREE.MeshBasicMaterial({ color: isOpen ? 0xf5d56d : 0x64748b })
+        );
+        wNode.position.set(xWall + faceDir * 0.45, 1.2, door.z);
+        wireGroup.add(wNode);
+
+        wireGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 1.2, door.z),
+            new THREE.Vector3(xWall + faceDir * 0.45, 1.2, door.z)
+          ]),
+          new THREE.LineBasicMaterial({ color: isOpen ? 0xf5d56d : 0x38bdf8, transparent: true, opacity: isOpen ? 0.95 : 0.45 })
+        ));
+      });
+
+      // 构建门牌抽屉
+      doorsList.innerHTML = "";
+      DOORS.forEach(door => {
+        const row = document.createElement("div");
+        row.className = "door-row" + (door.id === spawnId ? " current" : "");
+        row.innerHTML = `
+          <div class="door-meta">
+            <span class="door-code">${door.code}${door.id === spawnId ? " · 当前门前" : ""}</span>
+            <span class="door-name">${door.title}</span>
+          </div>
+          <div class="door-actions">
+            <button class="mini-btn" data-act="goto" data-id="${door.id}" type="button">前往</button>
+            <button class="mini-btn ${door.status === "ready" ? "enter" : "locked"}" data-act="enter" data-id="${door.id}" type="button">${door.status === "ready" ? "进入 →" : "未开放"}</button>
+          </div>
+        `;
+        doorsList.appendChild(row);
+      });
+
+      doorsList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-act]");
+        if (!btn) return;
+        const door = DOORS.find(d => d.id === btn.dataset.id);
+        if (!door) return;
+        if (btn.dataset.act === "goto") {
+          teleportToDoor(door);
+          doorsDrawer.classList.remove("open");
+          doorsToggle.classList.remove("active");
+        } else {
+          enterDoor(door);
+        }
+      });
+
+      function enterDoor(door) {
+        if (door.status !== "ready") {
+          showToast(`${door.code}（${door.title}）已上锁 — 对应层级待建模`);
+          return;
+        }
+        navigateWithFade(`${door.file}?from=hub`);
+      }
+
+      // ------------------------------------------------------------------
+      // 7. 三视角控制状态机（默认打开即是震撼的公路隧道第一人称视角！）
+      // ------------------------------------------------------------------
+      let mode = "walk";
+
+      const orbitState = {
+        theta: 0.68,
+        phi: 1.02,
+        radius: 34,
+        target: new THREE.Vector3(0, 2.2, 6)
+      };
+
+      const walkState = {
+        pos: new THREE.Vector3(0, EYE_HEIGHT, -26),
+        yaw: Math.PI, // 沿公路中央白虚线直望深处
+        pitch: 0.03
+      };
+
+      function teleportToDoor(door) {
+        walkState.pos.set(door.side * -1.8, EYE_HEIGHT, door.z);
+        walkState.yaw = door.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+        walkState.pitch = -0.01;
+        orbitState.target.set(0, 2.2, door.z);
+        if (mode !== "walk") setMode("walk");
+        showToast(`已定位到 ${door.code} · ${door.title}`);
+      }
+
+      if (spawnId) {
+        const spawnDoor = DOORS.find(d => d.id === spawnId);
+        if (spawnDoor) {
+          walkState.pos.set(spawnDoor.side * -1.8, EYE_HEIGHT, spawnDoor.z);
+          walkState.yaw = spawnDoor.side === -1 ? Math.PI / 2 : -Math.PI / 2;
+          orbitState.target.set(0, 2.2, spawnDoor.z);
+        }
+      }
+
+      function setMode(next) {
+        mode = next;
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === next));
+        const names = { orbit: "环绕", walk: "漫游", wire: "线框" };
+        modeLabel.textContent = `THE HUB · ${names[next]}`;
+
+        const isWire = next === "wire";
+        const isWalk = next === "walk";
+
+        solidGroup.visible = !isWire;
+        wireGroup.visible = isWire;
+        scene.fog = isWire ? wireFog : (isWalk ? tunnelFog : orbitFog);
+        scene.background.setHex(isWire ? 0x050a11 : (isWalk ? 0x050302 : 0x0b0806));
+
+        // 微缩环绕模式自动半透明/剖开拱顶外表面，方便俯瞰整条隧道
+        archMat.transparent = !isWalk;
+        archMat.opacity = isWalk ? 1.0 : 0.42;
+        hemiLight.intensity = isWalk ? 0.58 : 1.05;
+
+        wireLegend.classList.toggle("show", isWire);
+        joystickEl.classList.toggle("show", isWalk);
+        controlHint.textContent = isWalk ? "左下摇杆移动 · 拖动转向" : "单指拖拽旋转 · 双指缩放";
+        if (!isWalk) doorPrompt.classList.remove("show");
+      }
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+      setMode(mode);
+
+      // ------------------------------------------------------------------
+      // 8. 触控、鼠标、键盘与虚拟摇杆
+      // ------------------------------------------------------------------
+      const keys = {};
+      window.addEventListener("keydown", (e) => { keys[e.code] = true; });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+
+      const joyInput = { x: 0, y: 0, activeId: null };
+      const JOY_MAX = 32;
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joystickEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx, dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > JOY_MAX) { dx = (dx / dist) * JOY_MAX; dy = (dy / dist) * JOY_MAX; }
+        joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyInput.x = dx / JOY_MAX;
+        joyInput.y = dy / JOY_MAX;
+      }
+
+      joystickEl.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        joyInput.activeId = t.identifier;
+        updateJoystick(t.clientX, t.clientY);
+      }, { passive: false });
+      joystickEl.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyInput.activeId) updateJoystick(t.clientX, t.clientY);
+        }
+      }, { passive: false });
+      function resetJoystick(e) {
+        for (const t of e.changedTouches) {
+          if (t.identifier === joyInput.activeId) {
+            joyInput.activeId = null;
+            joyInput.x = 0; joyInput.y = 0;
+            joystickKnob.style.transform = "translate(0, 0)";
+          }
+        }
+      }
+      joystickEl.addEventListener("touchend", resetJoystick);
+      joystickEl.addEventListener("touchcancel", resetJoystick);
+
+      const pointers = new Map();
+      let lastPinchDist = 0;
+      let pointerDownPos = { x: 0, y: 0 };
+      let pointerMoved = false;
+
+      canvas.addEventListener("pointerdown", (e) => {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+        pointerMoved = false;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!pointers.has(e.pointerId)) return;
+        const prev = pointers.get(e.pointerId);
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) pointerMoved = true;
+
+        if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist > 0 && mode !== "walk") {
+            orbitState.radius = THREE.MathUtils.clamp(orbitState.radius + (lastPinchDist - dist) * 0.09, 12, 74);
+          }
+          lastPinchDist = dist;
+          return;
+        }
+
+        if (mode === "walk") {
+          walkState.yaw -= dx * 0.0044;
+          walkState.pitch = THREE.MathUtils.clamp(walkState.pitch - dy * 0.0038, -0.75, 0.75);
+        } else {
+          orbitState.theta -= dx * 0.0065;
+          orbitState.phi = THREE.MathUtils.clamp(orbitState.phi - dy * 0.0055, 0.25, 1.48);
+        }
+      });
+
+      function onPointerUp(e) {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) lastPinchDist = 0;
+        if (!pointerMoved && mode !== "wire") {
+          const raycaster = new THREE.Raycaster();
+          const ndc = new THREE.Vector2(
+            (e.clientX / window.innerWidth) * 2 - 1,
+            -(e.clientY / window.innerHeight) * 2 + 1
+          );
+          raycaster.setFromCamera(ndc, camera);
+          const hits = raycaster.intersectObjects(doorMeshes, false);
+          if (hits.length > 0 && hits[0].object.userData.door) {
+            enterDoor(hits[0].object.userData.door);
+          }
+        }
+      }
+      canvas.addEventListener("pointerup", onPointerUp);
+      canvas.addEventListener("pointercancel", onPointerUp);
+
+      canvas.addEventListener("wheel", (e) => {
+        if (mode === "walk") return;
+        e.preventDefault();
+        orbitState.radius = THREE.MathUtils.clamp(orbitState.radius + e.deltaY * 0.03, 12, 74);
+      }, { passive: false });
+
+      let nearbyDoor = null;
+      doorPrompt.addEventListener("click", () => { if (nearbyDoor) enterDoor(nearbyDoor); });
+
+      function updateNearbyDoor() {
+        if (mode !== "walk") { doorPrompt.classList.remove("show"); nearbyDoor = null; return; }
+        let best = null, bestDist = 4.5;
+        for (const d of DOORS) {
+          const dist = Math.hypot(walkState.pos.x - (d.side * ARCH_RADIUS), walkState.pos.z - d.z);
+          if (dist < bestDist) { bestDist = dist; best = d; }
+        }
+        if (best) {
+          nearbyDoor = best;
+          promptCode.textContent = best.code;
+          promptName.textContent = best.title;
+          promptAction.textContent = best.status === "ready" ? "进入 →" : "已上锁";
+          doorPrompt.classList.toggle("locked", best.status !== "ready");
+          doorPrompt.classList.add("show");
+        } else {
+          nearbyDoor = null;
+          doorPrompt.classList.remove("show");
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // 9. 主渲染循环
+      // ------------------------------------------------------------------
+      const clock = new THREE.Clock();
+
+      function resize() {
+        const w = window.innerWidth, h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener("resize", resize);
+      window.addEventListener("orientationchange", () => setTimeout(resize, 140));
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.elapsedTime;
+
+        // 排风机缓慢转动
+        for (const b of fanBlades) b.rotation.z = t * 1.4;
+
+        // 远处钠灯偶发轻微闪烁
+        for (const f of flickerLights) {
+          const wave = Math.sin(t * 6.5 + f.phase) * Math.sin(t * 17.3 + f.phase);
+          f.light.intensity = wave > 0.8 ? 0.55 : 1.45;
+        }
+
+        if (mode === "walk") {
+          const speed = 6.2;
+          let fwd = 0, right = 0;
+          if (keys["KeyW"] || keys["ArrowUp"]) fwd += 1;
+          if (keys["KeyS"] || keys["ArrowDown"]) fwd -= 1;
+          if (keys["KeyD"] || keys["ArrowRight"]) right += 1;
+          if (keys["KeyA"] || keys["ArrowLeft"]) right -= 1;
+          fwd += -joyInput.y;
+          right += joyInput.x;
+
+          if (Math.abs(fwd) > 0.02 || Math.abs(right) > 0.02) {
+            const len = Math.hypot(fwd, right);
+            if (len > 1) { fwd /= len; right /= len; }
+            const fx = -Math.sin(walkState.yaw), fz = -Math.cos(walkState.yaw);
+            const rx = Math.cos(walkState.yaw), rz = -Math.sin(walkState.yaw);
+            walkState.pos.x += (fx * fwd + rx * right) * speed * dt;
+            walkState.pos.z += (fz * fwd + rz * right) * speed * dt;
+            walkState.pos.x = THREE.MathUtils.clamp(walkState.pos.x, -ARCH_RADIUS + 0.9, ARCH_RADIUS - 0.9);
+            walkState.pos.z = THREE.MathUtils.clamp(walkState.pos.z, TUNNEL_Z_MIN + 2.5, TUNNEL_Z_MAX - 2.5);
+          }
+
+          camera.position.copy(walkState.pos);
+          camera.rotation.order = "YXZ";
+          camera.rotation.y = walkState.yaw;
+          camera.rotation.x = walkState.pitch;
+          camera.rotation.z = 0;
+
+          camMarker.position.set(walkState.pos.x, 1.2, walkState.pos.z);
+          updateNearbyDoor();
+        } else {
+          const sp = orbitState.radius * Math.sin(orbitState.phi);
+          camera.position.set(
+            orbitState.target.x + sp * Math.sin(orbitState.theta),
+            orbitState.target.y + orbitState.radius * Math.cos(orbitState.phi),
+            orbitState.target.z + sp * Math.cos(orbitState.theta)
+          );
+          camera.lookAt(orbitState.target);
+          camMarker.position.set(walkState.pos.x, 1.2, walkState.pos.z);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
   </script>
 </body>
 </html>

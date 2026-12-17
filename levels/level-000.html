@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>LEVEL 0 - 教学关卡 | Backrooms 3D</title>
+
+  <!-- iOS 灵动岛全屏铺满、防止白边黑边 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0e17" />
+
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --panel: rgba(14, 19, 31, 0.72);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #e6ebf5;
+      --muted: #93a1be;
+      --accent: #d4b86a;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    /* 3D 画布：100% 铺满屏幕含灵动岛区域，无任何白边/黑边 */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* 暗底色过场遮罩（防跳转白屏） */
+    #fadeMask {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      opacity: 1;
+      pointer-events: auto;
+      transition: opacity 0.28s ease;
+      z-index: 999;
+    }
+    #fadeMask.ready {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* 顶部悬浮栏：避让灵动岛安全区 */
+    .hud-top {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--text);
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .pill-btn.accent {
+      border-color: rgba(212, 184, 106, 0.5);
+      color: var(--accent);
+    }
+
+    .level-tag {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      pointer-events: auto;
+    }
+
+    /* 底部三视角切换栏：Orbit / Walk / Wire */
+    .hud-bottom {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left));
+      right: max(12px, env(safe-area-inset-right));
+      bottom: max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: rgba(212, 184, 106, 0.18);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* 横屏响应式微调：给中间视野留出更大空间 */
+    @media (orientation: landscape) {
+      .hud-bottom {
+        justify-content: flex-end;
+      }
+    }
+
+    /* 轻量提示条（如 iPhone 横屏提示） */
+    .toast {
+      position: fixed;
+      top: calc(max(12px, env(safe-area-inset-top)) + 48px);
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(90vw, 380px);
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(14, 19, 31, 0.9);
+      border: 1px solid rgba(212, 184, 106, 0.4);
+      color: var(--text);
+      font-size: 12px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 30;
+    }
+    .toast.show { opacity: 1; }
+
+  </style>
+</head>
+<body>
+  <div id="fadeMask"></div>
+  <canvas id="stage"></canvas>
+
+  <header class="hud-top">
+    <div class="hud-group">
+      <a class="pill-btn" id="backHomeBtn" href="../index.html">← 大厅</a>
+      <a class="pill-btn accent" id="backHubBtn" href="./hub.html?spawn=level-000" style="display:none;">← 枢纽</a>
+    </div>
+    <div class="hud-group">
+      <span class="level-tag" id="modeLabel">LEVEL 0 · 环绕</span>
+      <button class="pill-btn" id="orientBtn" type="button" title="切换横竖屏">⟳ 横屏</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <footer class="hud-bottom">
+    <div class="mode-switch" role="tablist" aria-label="视角模式">
+      <button class="mode-btn active" data-mode="orbit" type="button">微缩环绕</button>
+      <button class="mode-btn" data-mode="walk" type="button">第一人称</button>
+      <button class="mode-btn" data-mode="wire" type="button">线框拓扑</button>
+    </div>
+  </footer>
+
+  <script>
+    const LEVEL_ID = "level-000";
+    const LEVEL_CODE = "LEVEL 0";
+    const params = new URLSearchParams(window.location.search);
+    const fadeMask = document.getElementById("fadeMask");
+    const toastEl = document.getElementById("toast");
+
+    function navigateWithFade(url) {
+      fadeMask.classList.remove("ready");
+      setTimeout(() => { window.location.href = url; }, 240);
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    // 淡入 & 返回链接接管
+    window.addEventListener("load", () => requestAnimationFrame(() => fadeMask.classList.add("ready")));
+    window.addEventListener("pageshow", () => fadeMask.classList.add("ready"));
+
+    document.getElementById("backHomeBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      navigateWithFade("../index.html");
+    });
+
+    // 如果是从枢纽隧道进入 (?from=hub)，显示返回枢纽并定位到对应门前
+    const backHubBtn = document.getElementById("backHubBtn");
+    if (params.get("from") === "hub" && LEVEL_ID !== "hub") {
+      backHubBtn.style.display = "inline-flex";
+      backHubBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        navigateWithFade(`./hub.html?spawn=${LEVEL_ID}`);
+      });
+    }
+
+    // 横竖屏按钮：Android 支持锁定 API，iPhone 给出轻量原生横屏提示
+    const orientBtn = document.getElementById("orientBtn");
+    let lockedLandscape = false;
+    orientBtn.addEventListener("click", async () => {
+      if (screen.orientation && typeof screen.orientation.lock === "function") {
+        try {
+          const target = lockedLandscape ? "portrait" : "landscape";
+          await screen.orientation.lock(target);
+          lockedLandscape = !lockedLandscape;
+          orientBtn.textContent = lockedLandscape ? "⟳ 竖屏" : "⟳ 横屏";
+          return;
+        } catch (_) {
+          // iOS Safari 等环境会进入下方提示
+        }
+      }
+      showToast("横屏体验更佳：请在手机控制中心关闭「竖排方向锁定」后横拿设备");
+    });
+
+    // 三视角模式切换占位（后续接入 Three.js 时替换 onModeChange 逻辑）
+    let currentMode = "orbit";
+    const modeLabel = document.getElementById("modeLabel");
+    const modeNames = { orbit: "环绕", walk: "漫游", wire: "线框" };
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        modeLabel.textContent = `${LEVEL_CODE} · ${modeNames[currentMode]}`;
+        drawPlaceholder();
+      });
+    });
+
+    // 占位画布：确认全屏铺满、DPR 适配与横竖屏 resize 正常
+    const canvas = document.getElementById("stage");
+    const ctx = canvas.getContext("2d");
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawPlaceholder();
+    }
+
+    function drawPlaceholder() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.fillStyle = "#0b0e17";
+      ctx.fillRect(0, 0, w, h);
+
+      // 简单的透视走廊线框示意
+      const color = currentMode === "wire" ? "rgba(126, 226, 184, 0.55)" :
+                    currentMode === "walk" ? "rgba(212, 184, 106, 0.5)" :
+                    "rgba(138, 151, 180, 0.32)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+
+      const maxR = Math.max(w, h) * 0.52;
+      for (let i = 1; i <= 5; i++) {
+        const s = i / 5;
+        const rw = maxR * s * 1.1;
+        const rh = maxR * s * 0.72;
+        ctx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+      }
+
+      // 对角透视线
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(w, h);
+      ctx.moveTo(w, 0); ctx.lineTo(0, h);
+      ctx.stroke();
+
+      // 中心文案
+      ctx.fillStyle = "#d4b86a";
+      ctx.font = "600 13px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("LEVEL 0 · 教学关卡", cx, cy - 8);
+      ctx.fillStyle = "#8a97b4";
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.fillText("占位画布（当前视角：" + modeNames[currentMode] + "）— 后续替换为此层级 3D 模型", cx, cy + 16);
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", () => setTimeout(resize, 120));
+    resize();
+
+  </script>
+</body>
+</html>

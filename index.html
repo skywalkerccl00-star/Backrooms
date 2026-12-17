@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Backrooms 3D 导航</title>
+
+  <!-- iOS 主屏幕网页 App 全屏沉浸设置 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Backrooms 3D" />
+  <meta name="theme-color" content="#0b0e17" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --surface: #141a29;
+      --surface-hover: #1b2338;
+      --border: #26304b;
+      --text: #e6ebf5;
+      --muted: #8a97b4;
+      --accent: #d4b86a;
+      --accent-soft: rgba(212, 184, 106, 0.14);
+      --safe-top: max(18px, env(safe-area-inset-top));
+      --safe-right: max(18px, env(safe-area-inset-right));
+      --safe-bottom: max(22px, env(safe-area-inset-bottom));
+      --safe-left: max(18px, env(safe-area-inset-left));
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    body {
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .fade-mask {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      z-index: 999;
+    }
+    .fade-mask.active { opacity: 1; pointer-events: auto; }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 18px;
+      text-decoration: none;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .card:active { transform: scale(0.98); background: var(--surface-hover); }
+    .card.hub {
+      border-color: rgba(212, 184, 106, 0.45);
+      background: linear-gradient(145deg, #1b1a14 0%, var(--surface) 60%);
+    }
+    .card.locked {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+    .badge.hub-badge { color: var(--accent); background: var(--accent-soft); }
+    .badge.ready { color: #7ee2b8; background: rgba(126, 226, 184, 0.12); }
+
+    .card-title {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    footer {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    @media (orientation: landscape) {
+      .grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="fadeMask" class="fade-mask"></div>
+
+  <main class="container">
+    <header>
+      <span class="eyebrow">Backrooms 3D Archive</span>
+      <h1>后室层级导航</h1>
+      <p class="subtitle">每个层级为独立 HTML 文件，支持微缩环绕、第一人称漫游与线框拓扑三种视角。</p>
+    </header>
+
+    <div class="filter-bar" id="filterBar">
+      <button class="chip active" data-filter="all">全部</button>
+      <button class="chip" data-filter="hub">枢纽</button>
+      <button class="chip" data-filter="normal">常规层级</button>
+      <button class="chip" data-filter="wip">待建模</button>
+    </div>
+
+    <section class="grid" id="levelGrid"></section>
+
+    <footer>
+      提示：iOS 可通过 Safari「分享 → 添加到主屏幕」获得无白边沉浸体验；横屏浏览请在控制中心关闭竖排锁定。
+    </footer>
+  </main>
+
+  <script>
+    // 新增层级时，只需在这里追加一项，并把对应 .html 放进 levels/ 目录即可
+    const LEVELS = [
+      {
+        id: "hub",
+        code: "THE HUB",
+        title: "枢纽（长隧道）",
+        desc: "连接各个已开放层级的跨空间长隧道，支持直接推门进入其他层级。",
+        file: "./levels/hub.html",
+        category: "hub",
+        status: "ready"
+      },
+      {
+        id: "level-000",
+        code: "LEVEL 0",
+        title: "教学关卡",
+        desc: "无尽泛黄潮湿办公室与荧光灯嗡鸣（当前为规范占位模板，待填入 3D 模型）。",
+        file: "./levels/level-000.html",
+        category: "normal",
+        status: "ready"
+      },
+      {
+        id: "level-001",
+        code: "LEVEL 1",
+        title: "宜居地带",
+        desc: "混凝土仓库、管道走廊与补给箱区域。",
+        file: "./levels/level-001.html",
+        category: "normal",
+        status: "wip"
+      },
+      {
+        id: "level-002",
+        code: "LEVEL 2",
+        title: "管道噩梦",
+        desc: "狭窄高温维修隧道与纵横交错的蒸汽管道。",
+        file: "./levels/level-002.html",
+        category: "normal",
+        status: "wip"
+      }
+    ];
+
+    const grid = document.getElementById("levelGrid");
+    const fadeMask = document.getElementById("fadeMask");
+
+    function navigate(url) {
+      fadeMask.classList.add("active");
+      setTimeout(() => { window.location.href = url; }, 220);
+    }
+
+    function render(filter = "all") {
+      const items = LEVELS.filter(item => {
+        if (filter === "all") return true;
+        if (filter === "wip") return item.status === "wip";
+        return item.category === filter;
+      });
+
+      grid.innerHTML = "";
+      items.forEach(item => {
+        const a = document.createElement("a");
+        a.className = "card" + (item.category === "hub" ? " hub" : "") + (item.status === "wip" ? " locked" : "");
+        a.href = item.status === "ready" ? item.file : "#";
+        const badgeText = item.category === "hub" ? "枢纽通道" : (item.status === "ready" ? "骨架就绪" : "待建模");
+        const badgeClass = item.category === "hub" ? "badge hub-badge" : (item.status === "ready" ? "badge ready" : "badge");
+
+        a.innerHTML = `
+          <div class="card-top">
+            <span style="font-size:12px;letter-spacing:0.12em;color:var(--accent);">${item.code}</span>
+            <span class="${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="card-title">${item.title}</div>
+          <div class="card-desc">${item.desc}</div>
+        `;
+
+        if (item.status === "ready") {
+          a.addEventListener("click", (e) => {
+            e.preventDefault();
+            navigate(item.file);
+          });
+        }
+        grid.appendChild(a);
+      });
+    }
+
+    document.getElementById("filterBar").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      render(btn.dataset.filter);
+    });
+
+    render();
+    window.addEventListener("pageshow", () => fadeMask.classList.remove("active"));
+  </script>
+</body>
+</html>

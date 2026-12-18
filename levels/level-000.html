@@ -5,22 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>LEVEL 0 - 教学关卡 | Backrooms 3D</title>
 
-  <!-- iOS 灵动岛全屏铺满、防止白边黑边 -->
+  <!-- iOS 主屏幕网页 App 全屏铺满灵动岛 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#0b0e17" />
+  <meta name="theme-color" content="#141108" />
 
   <style>
     :root {
-      --bg: #0b0e17;
-      --panel: rgba(14, 19, 31, 0.72);
-      --border: rgba(255, 255, 255, 0.14);
-      --text: #e6ebf5;
-      --muted: #93a1be;
-      --accent: #d4b86a;
+      --bg: #141108;
+      --panel: rgba(20, 17, 9, 0.76);
+      --panel-strong: rgba(15, 13, 8, 0.93);
+      --border: rgba(235, 212, 128, 0.24);
+      --text: #f3edd4;
+      --muted: #b8aa7a;
+      --accent: #e8cf68;
+      --accent-soft: rgba(232, 207, 104, 0.18);
+      --open: #7ee2b8;
+      --safe-top: max(12px, env(safe-area-inset-top));
+      --safe-right: max(12px, env(safe-area-inset-right));
+      --safe-bottom: max(12px, env(safe-area-inset-bottom));
+      --safe-left: max(12px, env(safe-area-inset-left));
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 
     html, body {
       margin: 0;
@@ -34,7 +41,6 @@
       overscroll-behavior: none;
     }
 
-    /* 3D 画布：100% 铺满屏幕含灵动岛区域，无任何白边/黑边 */
     #stage {
       position: fixed;
       inset: 0;
@@ -44,97 +50,138 @@
       touch-action: none;
     }
 
-    /* 暗底色过场遮罩（防跳转白屏） */
     #fadeMask {
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background: #0b0e17;
       opacity: 1;
       pointer-events: auto;
-      transition: opacity 0.28s ease;
+      transition: opacity 0.3s ease;
       z-index: 999;
     }
-    #fadeMask.ready {
-      opacity: 0;
-      pointer-events: none;
-    }
+    #fadeMask.ready { opacity: 0; pointer-events: none; }
 
-    /* 顶部悬浮栏：避让灵动岛安全区 */
     .hud-top {
       position: fixed;
-      top: max(12px, env(safe-area-inset-top));
-      left: max(12px, env(safe-area-inset-left));
-      right: max(12px, env(safe-area-inset-right));
+      top: var(--safe-top);
+      left: var(--safe-left);
+      right: var(--safe-right);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       pointer-events: none;
-      z-index: 20;
+      z-index: 30;
     }
 
-    .hud-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      pointer-events: auto;
-    }
+    .hud-group { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
 
     .pill-btn {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 8px 13px;
+      padding: 7px 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--panel);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       color: var(--text);
-      font-size: 13px;
+      font-size: 12.5px;
+      line-height: 1;
       text-decoration: none;
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
     }
+    .pill-btn:active { transform: scale(0.96); }
+    .pill-btn.active { border-color: rgba(232, 207, 104, 0.65); background: var(--accent-soft); color: var(--accent); }
+    .pill-btn.hub-back { border-color: rgba(240, 182, 77, 0.52); color: #f0c25c; }
 
-    .pill-btn.accent {
-      border-color: rgba(212, 184, 106, 0.5);
-      color: var(--accent);
-    }
-
-    .level-tag {
-      padding: 6px 12px;
+    .zone-badge {
+      padding: 7px 11px;
       border-radius: 999px;
       background: var(--panel);
       border: 1px solid var(--border);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.06em;
-      pointer-events: auto;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 11.5px;
+      line-height: 1;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+      white-space: nowrap;
     }
 
-    /* 底部三视角切换栏：Orbit / Walk / Wire */
+    .toast {
+      position: fixed;
+      top: calc(var(--safe-top) + 46px);
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(90vw, 390px);
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--panel-strong);
+      border: 1px solid rgba(232, 207, 104, 0.45);
+      color: var(--text);
+      font-size: 12.5px;
+      text-align: center;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 60;
+    }
+    .toast.show { opacity: 1; }
+
+    .exit-prompt {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--safe-bottom) + 64px);
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(126, 226, 184, 0.55);
+      background: rgba(12, 16, 18, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 35;
+      white-space: nowrap;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+    .exit-prompt.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .exit-tag { color: var(--open); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; }
+    .exit-act { padding: 4px 10px; border-radius: 999px; background: rgba(126, 226, 184, 0.16); color: var(--open); font-size: 12px; font-weight: 600; }
+
     .hud-bottom {
       position: fixed;
-      left: max(12px, env(safe-area-inset-left));
-      right: max(12px, env(safe-area-inset-right));
-      bottom: max(12px, env(safe-area-inset-bottom));
+      left: var(--safe-left);
+      right: var(--safe-right);
+      bottom: var(--safe-bottom);
       display: flex;
+      align-items: center;
       justify-content: center;
+      gap: 8px;
       pointer-events: none;
-      z-index: 20;
+      z-index: 30;
     }
 
     .mode-switch {
       display: inline-flex;
-      gap: 4px;
+      gap: 3px;
       padding: 4px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--panel);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       pointer-events: auto;
     }
 
@@ -142,46 +189,131 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      padding: 7px 14px;
+      padding: 7px 13px;
       border-radius: 999px;
-      font-size: 13px;
+      font-size: 12.5px;
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, color 0.16s ease;
     }
+    .mode-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .zones-toggle { pointer-events: auto; }
 
-    .mode-btn.active {
-      background: rgba(212, 184, 106, 0.18);
-      color: var(--accent);
-      font-weight: 600;
-    }
-
-    /* 横屏响应式微调：给中间视野留出更大空间 */
-    @media (orientation: landscape) {
-      .hud-bottom {
-        justify-content: flex-end;
-      }
-    }
-
-    /* 轻量提示条（如 iPhone 横屏提示） */
-    .toast {
+    .joystick {
       position: fixed;
-      top: calc(max(12px, env(safe-area-inset-top)) + 48px);
-      left: 50%;
-      transform: translateX(-50%);
-      max-width: min(90vw, 380px);
-      padding: 9px 14px;
-      border-radius: 10px;
-      background: rgba(14, 19, 31, 0.9);
-      border: 1px solid rgba(212, 184, 106, 0.4);
-      color: var(--text);
-      font-size: 12px;
-      text-align: center;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s ease;
-      z-index: 30;
+      left: calc(var(--safe-left) + 8px);
+      bottom: calc(var(--safe-bottom) + 64px);
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      border: 1px solid rgba(232, 207, 104, 0.28);
+      background: rgba(20, 17, 9, 0.36);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      touch-action: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
     }
-    .toast.show { opacity: 1; }
+    .joystick.show { display: flex; }
+    .joystick-knob {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(232, 207, 104, 0.72);
+      background: rgba(232, 207, 104, 0.25);
+      pointer-events: none;
+      transform: translate(0, 0);
+      transition: transform 0.06s linear;
+    }
 
+    .control-hint {
+      position: fixed;
+      right: calc(var(--safe-right) + 4px);
+      bottom: calc(var(--safe-bottom) + 66px);
+      font-size: 11px;
+      color: rgba(243, 237, 212, 0.62);
+      text-align: right;
+      line-height: 1.45;
+      pointer-events: none;
+      z-index: 20;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    .zones-drawer {
+      position: fixed;
+      left: var(--safe-left);
+      right: var(--safe-right);
+      bottom: calc(var(--safe-bottom) + 56px);
+      max-width: 460px;
+      margin: 0 auto;
+      max-height: min(58dvh, 430px);
+      display: flex;
+      flex-direction: column;
+      background: var(--panel-strong);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(232, 207, 104, 0.36);
+      border-radius: 16px;
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+    }
+    .zones-drawer.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .zones-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .zones-title { font-size: 13px; font-weight: 600; color: var(--accent); letter-spacing: 0.04em; }
+    .zones-close { border: none; background: rgba(255, 255, 255, 0.08); color: var(--muted); width: 26px; height: 26px; border-radius: 50%; font-size: 14px; cursor: pointer; }
+    .zones-list { overflow-y: auto; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch; }
+    .zone-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.035); cursor: pointer; transition: background 0.14s ease, border-color 0.14s ease; }
+    .zone-row:active { background: rgba(232, 207, 104, 0.12); border-color: rgba(232, 207, 104, 0.45); }
+    .zone-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .zone-meta { flex: 1; min-width: 0; }
+    .zone-name { font-size: 13px; color: var(--text); font-weight: 600; }
+    .zone-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .zone-go { font-size: 11.5px; color: var(--accent); padding: 4px 8px; border-radius: 7px; background: var(--accent-soft); white-space: nowrap; }
+
+    .wire-legend {
+      position: fixed;
+      left: var(--safe-left);
+      top: calc(var(--safe-top) + 46px);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(94, 234, 212, 0.28);
+      background: rgba(8, 16, 24, 0.82);
+      font-size: 11px;
+      color: #c2dbd7;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .wire-legend.show { display: flex; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+    @media (orientation: landscape) {
+      .hud-bottom { justify-content: flex-end; }
+      .zones-drawer { left: auto; right: var(--safe-right); width: 320px; margin: 0; max-height: min(72dvh, 380px); }
+      .control-hint { bottom: calc(var(--safe-bottom) + 52px); right: var(--safe-right); }
+      .joystick { bottom: calc(var(--safe-bottom) + 12px); left: calc(var(--safe-left) + 12px); }
+    }
+
+    @media (max-width: 400px) {
+      .zone-badge { display: none; }
+      .mode-btn { padding: 7px 10px; font-size: 12px; }
+    }
+
+    .webgl-error {
+      position: fixed; inset: 0; display: none; flex-direction: column;
+      align-items: center; justify-content: center; gap: 10px; padding: 24px;
+      text-align: center; background: var(--bg); color: var(--text); z-index: 1000;
+    }
   </style>
 </head>
 <body>
@@ -191,151 +323,964 @@
   <header class="hud-top">
     <div class="hud-group">
       <a class="pill-btn" id="backHomeBtn" href="../index.html">← 大厅</a>
-      <a class="pill-btn accent" id="backHubBtn" href="./hub.html?spawn=level-000" style="display:none;">← 枢纽</a>
+      <a class="pill-btn hub-back" id="backHubBtn" href="./hub.html?spawn=level-000" style="display:none;">← 枢纽</a>
     </div>
     <div class="hud-group">
-      <span class="level-tag" id="modeLabel">LEVEL 0 · 环绕</span>
-      <button class="pill-btn" id="orientBtn" type="button" title="切换横竖屏">⟳ 横屏</button>
+      <span class="zone-badge" id="zoneBadge">经典区域</span>
+      <button class="pill-btn" id="audioBtn" type="button" aria-label="环境音效">♪ 静音</button>
+      <button class="pill-btn" id="orientBtn" type="button" aria-label="切换横竖屏">⟳ 横屏</button>
     </div>
   </header>
 
+  <div class="wire-legend" id="wireLegend">
+    <div class="legend-item"><span class="dot" style="background:#e8cf68"></span>经典区域 / 柱林大厅</div>
+    <div class="legend-item"><span class="dot" style="background:#f59e0b"></span>拱门暗室 / 畸变斜坡室</div>
+    <div class="legend-item"><span class="dot" style="background:#ef4444"></span>红房（The Red Rooms）</div>
+    <div class="legend-item"><span class="dot" style="background:#38bdf8"></span>坑洞矩阵（Pitfalls）</div>
+    <div class="legend-item"><span class="dot" style="background:#7ee2b8"></span>Level 1 出口（混凝土过渡区）</div>
+  </div>
+
   <div class="toast" id="toast"></div>
+
+  <div class="joystick" id="joystick" aria-hidden="true">
+    <div class="joystick-knob" id="joystickKnob"></div>
+  </div>
+  <div class="control-hint" id="controlHint">左下摇杆移动 · 拖动转向</div>
+
+  <button class="exit-prompt" id="exitPrompt" type="button">
+    <span class="exit-tag">EXIT</span>
+    <span>通向 Level 1 · 宜居地带</span>
+    <span class="exit-act">进入 →</span>
+  </button>
+
+  <section class="zones-drawer" id="zonesDrawer" aria-label="区域速达">
+    <div class="zones-head">
+      <span class="zones-title">Level 0 区域速达（7 处）</span>
+      <button class="zones-close" id="zonesClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="zones-list" id="zonesList"></div>
+  </section>
 
   <footer class="hud-bottom">
     <div class="mode-switch" role="tablist" aria-label="视角模式">
-      <button class="mode-btn active" data-mode="orbit" type="button">微缩环绕</button>
-      <button class="mode-btn" data-mode="walk" type="button">第一人称</button>
+      <button class="mode-btn" data-mode="orbit" type="button">微缩环绕</button>
+      <button class="mode-btn active" data-mode="walk" type="button">第一人称</button>
       <button class="mode-btn" data-mode="wire" type="button">线框拓扑</button>
     </div>
+    <button class="pill-btn zones-toggle" id="zonesToggle" type="button">区域</button>
   </footer>
 
+  <div class="webgl-error" id="webglError">
+    <strong style="color:#e8cf68;">无法初始化 3D 渲染器</strong>
+    <span style="font-size:13px;color:#b8aa7a;max-width:300px;line-height:1.5;">请确认网络连接可加载 Three.js，并且浏览器已启用 WebGL。</span>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-    const LEVEL_ID = "level-000";
-    const LEVEL_CODE = "LEVEL 0";
-    const params = new URLSearchParams(window.location.search);
-    const fadeMask = document.getElementById("fadeMask");
-    const toastEl = document.getElementById("toast");
+    (function () {
+      "use strict";
 
-    function navigateWithFade(url) {
-      fadeMask.classList.remove("ready");
-      setTimeout(() => { window.location.href = url; }, 240);
-    }
+      const LEVEL_ID = "level-000";
+      const WALL_H = 3.2;
+      const EYE_H = 1.62;
 
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => toastEl.classList.remove("show"), 2600);
-    }
+      // 区域速达清单（涵盖经典区域、所有参考图特殊区域与 Level 1 出口）
+      const ZONES = [
+        { id: "classic",  name: "经典区域",       sub: "泛黄箭头墙纸迷宫、荧光灯与插座",    color: "#e8cf68", pos: [0, -18],   yaw: Math.PI,      pitch: -0.02, bounds: [-16, 16, -24, -4] },
+        { id: "pillars",  name: "柱林大厅",       sub: "对称阵列立柱与吊顶网格大厅",        color: "#d4b84e", pos: [-25, -8],  yaw: Math.PI,      pitch:  0.00, bounds: [-36, -16, -16, 10] },
+        { id: "arch",     name: "拱门暗室",       sub: "素黄墙面、单盏暖灯与漆黑拱门",      color: "#f59e0b", pos: [0, -2.5],  yaw: Math.PI,      pitch:  0.02, bounds: [-6, 6, -4, 10] },
+        { id: "pitfalls", name: "坑洞矩阵",       sub: "地面 3×3 深坑网格与尽头铁门",       color: "#38bdf8", pos: [-16, 11.5],yaw: Math.PI,      pitch: -0.14, bounds: [-28, -4, 10, 26] },
+        { id: "red",      name: "红房",           sub: "深红墙面、暗纹地毯与白框门洞",      color: "#ef4444", pos: [24, -6],   yaw: -Math.PI/2,   pitch:  0.00, bounds: [16, 36, -14, 10] },
+        { id: "anomaly",  name: "畸变斜坡室",     sub: "悬浮倾倒紫椅、方坑与上行斜坡",      color: "#a855f7", pos: [14, 12],   yaw: Math.PI,      pitch: -0.04, bounds: [4, 24, 10, 26] },
+        { id: "exit1",    name: "Level 1 出口",   sub: "灰暗混凝土柱廊、管线与过渡铁门",    color: "#7ee2b8", pos: [0, 30],    yaw: Math.PI,      pitch:  0.02, bounds: [-6, 8, 26, 44] }
+      ];
 
-    // 淡入 & 返回链接接管
-    window.addEventListener("load", () => requestAnimationFrame(() => fadeMask.classList.add("ready")));
-    window.addEventListener("pageshow", () => fadeMask.classList.add("ready"));
+      const params = new URLSearchParams(window.location.search);
+      const fadeMask = document.getElementById("fadeMask");
+      const toastEl = document.getElementById("toast");
+      const zoneBadge = document.getElementById("zoneBadge");
+      const orientBtn = document.getElementById("orientBtn");
+      const audioBtn = document.getElementById("audioBtn");
+      const zonesDrawer = document.getElementById("zonesDrawer");
+      const zonesToggle = document.getElementById("zonesToggle");
+      const zonesClose = document.getElementById("zonesClose");
+      const zonesList = document.getElementById("zonesList");
+      const wireLegend = document.getElementById("wireLegend");
+      const joystickEl = document.getElementById("joystick");
+      const joystickKnob = document.getElementById("joystickKnob");
+      const controlHint = document.getElementById("controlHint");
+      const exitPrompt = document.getElementById("exitPrompt");
 
-    document.getElementById("backHomeBtn").addEventListener("click", (e) => {
-      e.preventDefault();
-      navigateWithFade("../index.html");
-    });
+      function showToast(msg, ms = 2500) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), ms);
+      }
 
-    // 如果是从枢纽隧道进入 (?from=hub)，显示返回枢纽并定位到对应门前
-    const backHubBtn = document.getElementById("backHubBtn");
-    if (params.get("from") === "hub" && LEVEL_ID !== "hub") {
-      backHubBtn.style.display = "inline-flex";
-      backHubBtn.addEventListener("click", (e) => {
+      function navigateWithFade(url) {
+        fadeMask.classList.remove("ready");
+        setTimeout(() => { window.location.href = url; }, 250);
+      }
+
+      window.addEventListener("load", () => requestAnimationFrame(() => fadeMask.classList.add("ready")));
+      window.addEventListener("pageshow", () => fadeMask.classList.add("ready"));
+      document.getElementById("backHomeBtn").addEventListener("click", (e) => {
         e.preventDefault();
-        navigateWithFade(`./hub.html?spawn=${LEVEL_ID}`);
+        navigateWithFade("../index.html");
       });
-    }
 
-    // 横竖屏按钮：Android 支持锁定 API，iPhone 给出轻量原生横屏提示
-    const orientBtn = document.getElementById("orientBtn");
-    let lockedLandscape = false;
-    orientBtn.addEventListener("click", async () => {
-      if (screen.orientation && typeof screen.orientation.lock === "function") {
+      const backHubBtn = document.getElementById("backHubBtn");
+      if (params.get("from") === "hub") {
+        backHubBtn.style.display = "inline-flex";
+        backHubBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          navigateWithFade(`./hub.html?spawn=${LEVEL_ID}`);
+        });
+      }
+
+      let lockedLandscape = false;
+      orientBtn.addEventListener("click", async () => {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          try {
+            await screen.orientation.lock(lockedLandscape ? "portrait" : "landscape");
+            lockedLandscape = !lockedLandscape;
+            orientBtn.textContent = lockedLandscape ? "⟳ 竖屏" : "⟳ 横屏";
+            return;
+          } catch (_) {}
+        }
+        showToast("横屏体验更佳：请在控制中心关闭「竖排方向锁定」后横拿设备");
+      });
+
+      zonesToggle.addEventListener("click", () => {
+        const open = zonesDrawer.classList.toggle("open");
+        zonesToggle.classList.toggle("active", open);
+      });
+      zonesClose.addEventListener("click", () => {
+        zonesDrawer.classList.remove("open");
+        zonesToggle.classList.remove("active");
+      });
+
+      // ------------------------------------------------------------------
+      // Web Audio 经典后室 60Hz 荧光灯嗡鸣
+      // ------------------------------------------------------------------
+      let audioCtx = null, masterGain = null, audioOn = false;
+      function toggleAudio() {
         try {
-          const target = lockedLandscape ? "portrait" : "landscape";
-          await screen.orientation.lock(target);
-          lockedLandscape = !lockedLandscape;
-          orientBtn.textContent = lockedLandscape ? "⟳ 竖屏" : "⟳ 横屏";
-          return;
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) { showToast("当前浏览器不支持环境音效"); return; }
+            audioCtx = new AC();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.0;
+            masterGain.connect(audioCtx.destination);
+
+            [60, 120, 180].forEach((freq, i) => {
+              const osc = audioCtx.createOscillator();
+              osc.type = i === 0 ? "sine" : "triangle";
+              osc.frequency.value = freq;
+              const g = audioCtx.createGain();
+              g.gain.value = i === 0 ? 0.14 : (i === 1 ? 0.045 : 0.015);
+              osc.connect(g).connect(masterGain);
+              osc.start();
+            });
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          audioOn = !audioOn;
+          masterGain.gain.setTargetAtTime(audioOn ? 0.45 : 0.0, audioCtx.currentTime, 0.12);
+          audioBtn.textContent = audioOn ? "♪ 嗡鸣开" : "♪ 静音";
+          audioBtn.classList.toggle("active", audioOn);
         } catch (_) {
-          // iOS Safari 等环境会进入下方提示
+          showToast("无法启动音效");
         }
       }
-      showToast("横屏体验更佳：请在手机控制中心关闭「竖排方向锁定」后横拿设备");
-    });
+      audioBtn.addEventListener("click", toggleAudio);
 
-    // 三视角模式切换占位（后续接入 Three.js 时替换 onModeChange 逻辑）
-    let currentMode = "orbit";
-    const modeLabel = document.getElementById("modeLabel");
-    const modeNames = { orbit: "环绕", walk: "漫游", wire: "线框" };
-
-    document.querySelectorAll(".mode-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        currentMode = btn.dataset.mode;
-        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        modeLabel.textContent = `${LEVEL_CODE} · ${modeNames[currentMode]}`;
-        drawPlaceholder();
-      });
-    });
-
-    // 占位画布：确认全屏铺满、DPR 适配与横竖屏 resize 正常
-    const canvas = document.getElementById("stage");
-    const ctx = canvas.getContext("2d");
-
-    function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawPlaceholder();
-    }
-
-    function drawPlaceholder() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const cx = w / 2;
-      const cy = h / 2;
-
-      ctx.fillStyle = "#0b0e17";
-      ctx.fillRect(0, 0, w, h);
-
-      // 简单的透视走廊线框示意
-      const color = currentMode === "wire" ? "rgba(126, 226, 184, 0.55)" :
-                    currentMode === "walk" ? "rgba(212, 184, 106, 0.5)" :
-                    "rgba(138, 151, 180, 0.32)";
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1;
-
-      const maxR = Math.max(w, h) * 0.52;
-      for (let i = 1; i <= 5; i++) {
-        const s = i / 5;
-        const rw = maxR * s * 1.1;
-        const rh = maxR * s * 0.72;
-        ctx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+      // ------------------------------------------------------------------
+      // 初始化 Three.js
+      // ------------------------------------------------------------------
+      const canvas = document.getElementById("stage");
+      if (typeof THREE === "undefined") {
+        document.getElementById("webglError").style.display = "flex";
+        fadeMask.classList.add("ready");
+        return;
       }
 
-      // 对角透视线
-      ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.lineTo(w, h);
-      ctx.moveTo(w, 0); ctx.lineTo(0, h);
-      ctx.stroke();
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+      } catch (_) {
+        document.getElementById("webglError").style.display = "flex";
+        fadeMask.classList.add("ready");
+        return;
+      }
 
-      // 中心文案
-      ctx.fillStyle = "#d4b86a";
-      ctx.font = "600 13px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("LEVEL 0 · 教学关卡", cx, cy - 8);
-      ctx.fillStyle = "#8a97b4";
-      ctx.font = "12px system-ui, sans-serif";
-      ctx.fillText("占位画布（当前视角：" + modeNames[currentMode] + "）— 后续替换为此层级 3D 模型", cx, cy + 16);
-    }
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.06;
 
-    window.addEventListener("resize", resize);
-    window.addEventListener("orientationchange", () => setTimeout(resize, 120));
-    resize();
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x2d2712);
+      const walkFog = new THREE.FogExp2(0x3a3216, 0.032);
+      const orbitFog = new THREE.FogExp2(0x14120a, 0.0045);
+      const wireFog = new THREE.FogExp2(0x060b12, 0.0045);
+      scene.fog = walkFog;
 
+      const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 220);
+
+      // ------------------------------------------------------------------
+      // 程序化纹理（还原所有参考图质感，零外部依赖）
+      // ------------------------------------------------------------------
+      function makeWallpaperTexture(chevron = true) {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const g = c.getContext("2d");
+        g.fillStyle = "#cdc06e";
+        g.fillRect(0, 0, 512, 512);
+
+        // 竖条纹淡底
+        for (let x = 0; x < 512; x += 32) {
+          g.fillStyle = (x / 32) % 2 === 0 ? "rgba(165, 150, 72, 0.22)" : "rgba(225, 214, 138, 0.16)";
+          g.fillRect(x, 0, 16, 512);
+        }
+
+        if (chevron) {
+          // 经典后室箭头 V 型花纹（参考图 1、4、5）
+          g.strokeStyle = "rgba(130, 118, 48, 0.5)";
+          g.lineWidth = 4;
+          for (let x = 32; x < 512; x += 64) {
+            for (let y = 24; y < 512; y += 48) {
+              g.beginPath();
+              g.moveTo(x - 14, y + 12);
+              g.lineTo(x, y - 6);
+              g.lineTo(x + 14, y + 12);
+              g.stroke();
+            }
+          }
+          g.fillStyle = "rgba(136, 124, 52, 0.28)";
+          for (let x = 64; x < 512; x += 64) {
+            for (let y = 0; y < 512; y += 24) {
+              g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill();
+            }
+          }
+        } else {
+          // 素面斑驳黄泥墙（参考图 3 拱门暗室）
+          for (let i = 0; i < 4500; i++) {
+            const x = Math.random() * 512, y = Math.random() * 512;
+            const v = 165 + Math.floor(Math.random() * 45);
+            g.fillStyle = `rgba(${v},${v - 18},${v - 72},0.12)`;
+            g.fillRect(x, y, 4, 4);
+          }
+        }
+
+        // 顶部阴影（贴合吊顶接缝）与底部踢脚线
+        const tg = g.createLinearGradient(0, 0, 0, 44);
+        tg.addColorStop(0, "rgba(58, 50, 18, 0.55)");
+        tg.addColorStop(1, "rgba(58, 50, 18, 0)");
+        g.fillStyle = tg; g.fillRect(0, 0, 512, 44);
+        const bg = g.createLinearGradient(0, 440, 0, 512);
+        bg.addColorStop(0, "rgba(88, 76, 30, 0)");
+        bg.addColorStop(1, "rgba(72, 62, 24, 0.55)");
+        g.fillStyle = bg; g.fillRect(0, 440, 512, 72);
+        g.fillStyle = "#9d904d"; g.fillRect(0, 492, 512, 20);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      function makeCarpetTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const g = c.getContext("2d");
+        g.fillStyle = "#9f8f58";
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 20000; i++) {
+          const x = Math.random() * 512, y = Math.random() * 512;
+          const d = Math.floor(Math.random() * 48) - 24;
+          g.fillStyle = `rgba(${158 + d},${142 + d},${88 + d},0.48)`;
+          g.fillRect(x, y, 2, 2);
+        }
+        for (let i = 0; i < 12; i++) {
+          const x = Math.random() * 512, y = Math.random() * 512, r = 40 + Math.random() * 75;
+          const rg = g.createRadialGradient(x, y, 4, x, y, r);
+          rg.addColorStop(0, "rgba(72, 62, 28, 0.22)");
+          rg.addColorStop(1, "rgba(72, 62, 28, 0)");
+          g.fillStyle = rg;
+          g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(18, 18);
+        return tex;
+      }
+
+      function makeRedCarpetTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 256;
+        const g = c.getContext("2d");
+        g.fillStyle = "#141016";
+        g.fillRect(0, 0, 256, 256);
+        const colors = ["#d94a38", "#3ea8d8", "#e5c64f", "#7a3ec4", "#2ecc71"];
+        for (let i = 0; i < 900; i++) {
+          g.fillStyle = colors[i % colors.length];
+          g.globalAlpha = 0.28 + Math.random() * 0.28;
+          g.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 2, 2 + Math.random() * 2);
+        }
+        g.globalAlpha = 1;
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(8, 8);
+        return tex;
+      }
+
+      function makeCeilingTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const g = c.getContext("2d");
+        g.fillStyle = "#b5a665";
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 4000; i++) {
+          g.fillStyle = `rgba(110,100,55,${0.08 + Math.random() * 0.1})`;
+          g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+        g.strokeStyle = "rgba(70, 62, 32, 0.55)";
+        g.lineWidth = 4;
+        for (let i = 0; i <= 512; i += 64) {
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+          g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(16, 16);
+        return tex;
+      }
+
+      function makeConcreteTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512; c.height = 512;
+        const g = c.getContext("2d");
+        g.fillStyle = "#52585e";
+        g.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 8000; i++) {
+          const v = 55 + Math.floor(Math.random() * 55);
+          g.fillStyle = `rgba(${v},${v + 2},${v + 5},0.16)`;
+          g.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+        }
+        g.strokeStyle = "rgba(25, 28, 32, 0.45)";
+        g.lineWidth = 3;
+        g.strokeRect(2, 2, 508, 252);
+        g.strokeRect(2, 256, 508, 254);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      function makeExitSignTexture() {
+        const c = document.createElement("canvas");
+        c.width = 256; c.height = 96;
+        const g = c.getContext("2d");
+        g.fillStyle = "#0a2016";
+        g.fillRect(0, 0, 256, 96);
+        g.strokeStyle = "#7ee2b8";
+        g.lineWidth = 6;
+        g.strokeRect(4, 4, 248, 88);
+        g.fillStyle = "#a7f3d0";
+        g.font = "bold 42px system-ui, sans-serif";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillText("LEVEL 1", 128, 48);
+        return new THREE.CanvasTexture(c);
+      }
+
+      function makeOutletTexture() {
+        const c = document.createElement("canvas");
+        c.width = 64; c.height = 96;
+        const g = c.getContext("2d");
+        g.fillStyle = "#c8bd7e";
+        g.fillRect(0, 0, 64, 96);
+        g.strokeStyle = "#8a7f4a";
+        g.lineWidth = 4;
+        g.strokeRect(2, 2, 60, 92);
+        g.fillStyle = "#5c532d";
+        g.fillRect(22, 24, 5, 14);
+        g.fillRect(37, 24, 5, 14);
+        g.fillRect(29, 44, 6, 6);
+        g.fillRect(22, 62, 5, 14);
+        g.fillRect(37, 62, 5, 14);
+        return new THREE.CanvasTexture(c);
+      }
+
+      // ------------------------------------------------------------------
+      // 场景分组、材质与碰撞体收集
+      // ------------------------------------------------------------------
+      const solidGroup = new THREE.Group();
+      const wireGroup = new THREE.Group();
+      const ceilGroup = new THREE.Group();
+      scene.add(solidGroup);
+      scene.add(wireGroup);
+      solidGroup.add(ceilGroup);
+
+      const colliders = []; // { x0, x1, z0, z1 }
+
+      const wallMat = new THREE.MeshStandardMaterial({ map: makeWallpaperTexture(true), roughness: 0.88, metalness: 0.02 });
+      const plainWallMat = new THREE.MeshStandardMaterial({ map: makeWallpaperTexture(false), roughness: 0.9, metalness: 0.02 });
+      const redWallMat = new THREE.MeshStandardMaterial({ color: 0x8f1a10, roughness: 0.82, metalness: 0.05 });
+      const trimWhiteMat = new THREE.MeshStandardMaterial({ color: 0xd4ccb8, roughness: 0.75 });
+      const darkBaseMat = new THREE.MeshStandardMaterial({ color: 0x160d0c, roughness: 0.9 });
+      const concreteMat = new THREE.MeshStandardMaterial({ map: makeConcreteTexture(), roughness: 0.92, metalness: 0.08 });
+      const carpetMat = new THREE.MeshStandardMaterial({ map: makeCarpetTexture(), roughness: 0.96, metalness: 0.0 });
+      const redCarpetMat = new THREE.MeshStandardMaterial({ map: makeRedCarpetTexture(), roughness: 0.94, metalness: 0.0 });
+      const ceilMat = new THREE.MeshStandardMaterial({ map: makeCeilingTexture(), roughness: 0.92, side: THREE.DoubleSide });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfffce8 });
+      const outletTex = makeOutletTexture();
+      const wireYellow = new THREE.LineBasicMaterial({ color: 0xe8cf68, transparent: true, opacity: 0.72 });
+      const wireRed = new THREE.LineBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.8 });
+      const wireBlue = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75 });
+      const wireGreen = new THREE.LineBasicMaterial({ color: 0x7ee2b8, transparent: true, opacity: 0.9 });
+
+      function addWall(cx, cz, w, d, h = WALL_H, mat = wallMat, wireMat = wireYellow, solid = true) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(cx, h / 2, cz);
+        solidGroup.add(mesh);
+
+        const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), wireMat);
+        edge.position.set(cx, h / 2, cz);
+        wireGroup.add(edge);
+
+        if (solid) {
+          colliders.push({ x0: cx - w / 2, x1: cx + w / 2, z0: cz - d / 2, z1: cz + d / 2 });
+        }
+        return mesh;
+      }
+
+      function addLightPanel(x, z, w = 1.6, d = 0.8, y = WALL_H - 0.04, color = 0xfffce8) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), color === 0xfffce8 ? lampMat : new THREE.MeshBasicMaterial({ color }));
+        m.rotation.x = Math.PI / 2;
+        m.position.set(x, y, z);
+        ceilGroup.add(m);
+      }
+
+      // 照明
+      const hemi = new THREE.HemisphereLight(0xf3e4b2, 0x5c4f24, 0.78);
+      solidGroup.add(hemi);
+      const orbitDir = new THREE.DirectionalLight(0xfff0c2, 0.0);
+      orbitDir.position.set(28, 48, 22);
+      solidGroup.add(orbitDir);
+
+      // 主黄地毯地面（留出坑洞矩阵区与斜坡室的凹坑）
+      function addFloorSlab(cx, cz, w, d, mat = carpetMat, y = 0) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(cx, y, cz);
+        solidGroup.add(m);
+      }
+
+      // A. 经典区域地板 + 柱林大厅地板 + 拱门暗室地板
+      addFloorSlab(0, -14, 32, 20);          // Classic Maze
+      addFloorSlab(-26, -3, 20, 26);         // Pillar Hall
+      addFloorSlab(0, 3, 12, 14);            // Arched Room
+      // E. 红房地板
+      addFloorSlab(26, -2, 20, 24, redCarpetMat, 0.01);
+      // G. Level 1 混凝土出口区地板
+      addFloorSlab(1, 35, 14, 18, concreteMat, 0.01);
+
+      // 整体吊顶（Orbit 模式自动隐藏，俯瞰完整彩色分区平面！）
+      const mainCeil = new THREE.Mesh(new THREE.PlaneGeometry(76, 54), ceilMat);
+      mainCeil.rotation.x = Math.PI / 2;
+      mainCeil.position.set(0, WALL_H, 1);
+      ceilGroup.add(mainCeil);
+
+      const exitCeil = new THREE.Mesh(new THREE.PlaneGeometry(14, 18), concreteMat);
+      exitCeil.rotation.x = Math.PI / 2;
+      exitCeil.position.set(1, WALL_H + 0.8, 35);
+      ceilGroup.add(exitCeil);
+
+      // ------------------------------------------------------------------
+      // ZONE A: 经典区域（参考图 1：交错黄墙、踢脚线、电源插座、荧光灯排）
+      // ------------------------------------------------------------------
+      addWall(0, -24, 32, 0.5);               // 北外墙
+      addWall(-16, -20, 0.5, 8);              // 西侧北段（留出通往柱林大厅的开口）
+      addWall(16, -19, 0.5, 10);              // 东侧北段（留出通往红房的开口）
+      addWall(-10, -4, 12, 0.5);              // 南侧左
+      addWall(10, -4, 12, 0.5);               // 南侧右（中间留出通往拱门暗室）
+
+      // 内部交错隔断墙
+      const frontRight = addWall(3.8, -14.2, 6.2, 0.45); // 参考图 1 右前景带插座的墙！
+      const outletMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.24), new THREE.MeshBasicMaterial({ map: outletTex }));
+      outletMesh.position.set(2.8, 0.42, -14.44);
+      outletMesh.rotation.y = Math.PI;
+      solidGroup.add(outletMesh);
+
+      addWall(-6.5, -13.5, 6.0, 0.45);
+      addWall(-2.2, -9.2, 0.45, 5.2);
+      addWall(9.5, -10.5, 6.0, 0.45);
+      addWall(-11.5, -17.5, 0.45, 4.5);
+
+      for (let z = -21; z <= -7; z += 4.5) {
+        addLightPanel(0, z, 1.5, 0.75);
+        addLightPanel(-9, z, 1.5, 0.75);
+        addLightPanel(9, z, 1.5, 0.75);
+      }
+      const pClassic = new THREE.PointLight(0xfff0c2, 0.95, 24, 1.4);
+      pClassic.position.set(0, WALL_H - 0.5, -14);
+      solidGroup.add(pClassic);
+
+      // ------------------------------------------------------------------
+      // ZONE B: 柱林大厅（参考图 2 & 4：宽敞大厅内规则排布高大立柱）
+      // ------------------------------------------------------------------
+      addWall(-36, -3, 0.5, 26);              // 西外墙
+      addWall(-26, -16, 20, 0.5);             // 北外墙
+      addWall(-20, 10, 12, 0.5);              // 南侧（留口通向坑洞矩阵）
+
+      for (let px = -32; px <= -20; px += 4) {
+        for (let pz = -12; pz <= 6; pz += 4.5) {
+          addWall(px, pz, 1.15, 1.15);
+        }
+      }
+      for (let pz = -12; pz <= 6; pz += 5.5) {
+        addLightPanel(-26, pz, 1.5, 0.9);
+        addLightPanel(-31, pz, 1.5, 0.9);
+      }
+      const pPillars = new THREE.PointLight(0xf6e7a6, 1.0, 26, 1.4);
+      pPillars.position.set(-26, WALL_H - 0.4, -3);
+      solidGroup.add(pPillars);
+
+      // ------------------------------------------------------------------
+      // ZONE C: 拱门暗室（参考图 3：素黄墙、单盏暖灯与漆黑拱门通道）
+      // ------------------------------------------------------------------
+      addWall(-6, 3, 0.5, 14, WALL_H, plainWallMat, wireYellow);
+      addWall(6, 3, 0.5, 14, WALL_H, plainWallMat, wireYellow);
+
+      // 南端拱形门洞墙体（左右立柱 + 上部半圆拱）
+      addWall(-4.2, 9.6, 3.6, 0.55, WALL_H, plainWallMat, wireYellow);
+      addWall(4.2, 9.6, 3.6, 0.55, WALL_H, plainWallMat, wireYellow);
+
+
+      // 标志性黑色拱门洞轮廓（从地面升起至圆拱顶，还原参考图 3）
+      const archShape = new THREE.Shape();
+      archShape.moveTo(-2.45, 0);
+      archShape.lineTo(-2.45, WALL_H);
+      archShape.lineTo(2.45, WALL_H);
+      archShape.lineTo(2.45, 0);
+      archShape.lineTo(1.65, 0);
+      archShape.lineTo(1.65, 1.45);
+      archShape.absarc(0, 1.45, 1.65, 0, Math.PI, false);
+      archShape.lineTo(-1.65, 0);
+      archShape.closePath();
+      const archWallMesh = new THREE.Mesh(new THREE.ShapeGeometry(archShape, 28), plainWallMat);
+      archWallMesh.position.set(0, 0, 9.35);
+      solidGroup.add(archWallMesh);
+
+      const archShadowMat = new THREE.MeshBasicMaterial({ color: 0x070503, side: THREE.DoubleSide });
+      const archSideL = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.45), archShadowMat);
+      archSideL.rotation.y = Math.PI / 2; archSideL.position.set(-1.64, 0.725, 10.05); solidGroup.add(archSideL);
+      const archSideR = archSideL.clone(); archSideR.position.x = 1.64; solidGroup.add(archSideR);
+      const archVault = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.64, 1.64, 1.4, 24, 1, true, 0, Math.PI),
+        archShadowMat
+      );
+      archVault.rotation.z = Math.PI / 2; archVault.rotation.y = Math.PI / 2;
+      archVault.position.set(0, 1.45, 10.05);
+      solidGroup.add(archVault);
+
+      // 拱门前单盏温暖吸顶灯
+      const singleBulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe9aa }));
+      singleBulb.position.set(-0.6, WALL_H - 0.14, 5.2);
+      ceilGroup.add(singleBulb);
+      const archLight = new THREE.PointLight(0xffd07a, 1.35, 16, 1.6);
+      archLight.position.set(-0.6, WALL_H - 0.45, 5.2);
+      solidGroup.add(archLight);
+
+      // ------------------------------------------------------------------
+      // ZONE D: 坑洞矩阵厅（参考图 5 & 9：地面 3×3 深坑网格 + 尽头铁门）
+      // ------------------------------------------------------------------
+      addWall(-28, 18, 0.5, 16, WALL_H, wallMat, wireBlue);     // 西外墙
+      addWall(-16, 26, 24, 0.5, WALL_H, wallMat, wireBlue);     // 南外墙
+
+      // 坑洞区地板边框 + 内部纵横走道（构成 3×3 深邃矩形坑洞矩阵！）
+      const pitZoneX0 = -28, pitZoneX1 = -4, pitZoneZ0 = 10, pitZoneZ1 = 26;
+      const walkwayMat = carpetMat;
+      // 4 条纵向走道
+      [-26.5, -19.5, -12.5, -5.5].forEach(wx => {
+        const w = (wx === -26.5 || wx === -5.5) ? 3.0 : 1.3;
+        addFloorSlab(wx, 18, w, 16, walkwayMat, 0);
+      });
+      // 4 条横向走道
+      [11.2, 15.8, 20.4, 25.0].forEach(wz => {
+        const d = (wz === 11.2 || wz === 25.0) ? 2.4 : 1.2;
+        addFloorSlab(-16, wz, 24, d, walkwayMat, 0);
+      });
+      // 深坑黑底（y = -4.2m）与内壁框
+      addFloorSlab(-16, 18, 24, 16, new THREE.MeshBasicMaterial({ color: 0x050402 }), -4.2);
+      const pitWallMat = new THREE.MeshStandardMaterial({ color: 0x5c5228, roughness: 0.95 });
+      const pitCentersX = [-22.6, -16.0, -9.4];
+      const pitCentersZ = [13.5, 18.1, 22.7];
+      pitCentersX.forEach(px => {
+        pitCentersZ.forEach(pz => {
+          const pw = 5.4, pd = 3.4, ph = 4.2;
+          const pitEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(pw, ph, pd)), wireBlue);
+          pitEdge.position.set(px, -ph / 2, pz);
+          wireGroup.add(pitEdge);
+          const n = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), pitWallMat);
+          n.position.set(px, -ph / 2, pz - pd / 2); solidGroup.add(n);
+          const s = n.clone(); s.rotation.y = Math.PI; s.position.z = pz + pd / 2; solidGroup.add(s);
+          const wWall = new THREE.Mesh(new THREE.PlaneGeometry(pd, ph), pitWallMat);
+          wWall.rotation.y = Math.PI / 2; wWall.position.set(px - pw / 2, -ph / 2, pz); solidGroup.add(wWall);
+          const eWall = wWall.clone(); eWall.rotation.y = -Math.PI / 2; eWall.position.x = px + pw / 2; solidGroup.add(eWall);
+        });
+      });
+
+      // 参考图 5 尽头灰色电梯/铁门
+      const elevDoor = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.5, 0.2), new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.55, roughness: 0.45 }));
+      elevDoor.position.set(-16, 1.25, 25.68);
+      solidGroup.add(elevDoor);
+
+      [-22, -16, -10].forEach(lx => {
+        addLightPanel(lx, 14, 1.6, 0.8);
+        addLightPanel(lx, 22, 1.6, 0.8);
+      });
+      const pPit = new THREE.PointLight(0xfff4cc, 1.05, 22, 1.4);
+      pPit.position.set(-16, WALL_H - 0.4, 18);
+      solidGroup.add(pPit);
+
+      // ------------------------------------------------------------------
+      // ZONE E: 红房 The Red Rooms（参考图 6：深红墙、黑踢脚、花地毯、白框门）
+      // ------------------------------------------------------------------
+      addWall(36, -2, 0.5, 24, WALL_H, redWallMat, wireRed);
+      addWall(26, -14, 20, 0.5, WALL_H, redWallMat, wireRed);
+      addWall(26, 10, 20, 0.5, WALL_H, redWallMat, wireRed);
+      addWall(16, 5, 0.5, 10, WALL_H, redWallMat, wireRed);      // 与经典区域相通处保留宽门洞
+      // 黑色踢脚线
+      const rb1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 24), darkBaseMat); rb1.position.set(35.68, 0.11, -2); solidGroup.add(rb1);
+      const rb2 = new THREE.Mesh(new THREE.BoxGeometry(20, 0.22, 0.14), darkBaseMat); rb2.position.set(26, 0.11, 9.68); solidGroup.add(rb2);
+      // 标志性白色门框（连接经典区域与红房）
+      const wfL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 2.75, 0.24), trimWhiteMat); wfL.position.set(16, 1.375, -9.8); solidGroup.add(wfL);
+      const wfR = wfL.clone(); wfR.position.set(16, 1.375, -6.2); solidGroup.add(wfR);
+      const wfT = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 3.84), trimWhiteMat); wfT.position.set(16, 2.75, -8.0); solidGroup.add(wfT);
+
+      addLightPanel(26, -2, 1.4, 1.4, WALL_H - 0.04, 0xffe4b8);
+      const pRed = new THREE.PointLight(0xff3b2f, 1.25, 22, 1.5);
+      pRed.position.set(26, WALL_H - 0.4, -2);
+      solidGroup.add(pRed);
+
+      // ------------------------------------------------------------------
+      // ZONE F: 畸变斜坡室（参考图 8：悬浮紫椅、单一小方坑、上行斜坡走廊）
+      // ------------------------------------------------------------------
+      addWall(24, 18, 0.5, 16, WALL_H, plainWallMat, wireYellow);
+      addWall(15, 26, 18, 0.5, WALL_H, plainWallMat, wireYellow);
+      // 地板（留出一个小方坑 13..15, 16..18）
+      addFloorSlab(14, 13, 20, 6);
+      addFloorSlab(14, 22, 20, 8);
+      addFloorSlab(8.5, 17, 9, 2);
+      addFloorSlab(19.5, 17, 9, 2);
+      addFloorSlab(14, 17, 2.2, 2.2, new THREE.MeshBasicMaterial({ color: 0x090704 }), -2.6);
+
+      // 畸变倾倒紫绒椅（程序化 3D）
+      const chairGroup = new THREE.Group();
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xc8aa48, metalness: 0.72, roughness: 0.35 });
+      const purpleMat = new THREE.MeshStandardMaterial({ color: 0x561b73, roughness: 0.7 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.65), purpleMat);
+      seat.position.set(0, 0.65, 0); chairGroup.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.78, 0.09), purpleMat);
+      back.position.set(0, 1.08, -0.28); chairGroup.add(back);
+      [[-0.28, -0.26], [0.28, -0.26], [-0.28, 0.26], [0.28, 0.26]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.68, 8), goldMat);
+        leg.position.set(lx, 0.34, lz); chairGroup.add(leg);
+      });
+      chairGroup.position.set(18.5, 0.25, 14.5);
+      chairGroup.rotation.set(0.06, -0.5, -0.11); // 略微畸变歪斜
+      solidGroup.add(chairGroup);
+
+      // 上行斜坡通道（通往暗门装饰）
+      const rampGeo = new THREE.BoxGeometry(4.2, 0.25, 9.5);
+      const ramp = new THREE.Mesh(rampGeo, carpetMat);
+      ramp.position.set(19, 0.95, 22.8);
+      ramp.rotation.x = 0.22;
+      solidGroup.add(ramp);
+
+      const pAnom = new THREE.PointLight(0xfff0c2, 1.0, 22, 1.4);
+      pAnom.position.set(14, WALL_H - 0.4, 18);
+      solidGroup.add(pAnom);
+
+      // ------------------------------------------------------------------
+      // ZONE G: 通向 Level 1 出口（参考图 10：灰暗混凝土柱廊、管线与过渡门）
+      // ------------------------------------------------------------------
+      addWall(-6, 35, 0.5, 18, WALL_H + 0.8, concreteMat, wireGreen);
+      addWall(8, 35, 0.5, 18, WALL_H + 0.8, concreteMat, wireGreen);
+      addWall(1, 44, 14, 0.5, WALL_H + 0.8, concreteMat, wireGreen);
+
+      // 混凝土方柱
+      [[-2.2, 31], [4.2, 31], [-2.2, 37], [4.2, 37]].forEach(([cx, cz]) => {
+        addWall(cx, cz, 1.0, 1.0, WALL_H + 0.8, concreteMat, wireGreen);
+      });
+
+      // 裸露金属管道与桥架（参考图 10 顶部工业感）
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x3b4248, metalness: 0.65, roughness: 0.45 });
+      [-1.0, 0.2, 1.4, 2.6].forEach(px => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 17, 8), pipeMat);
+        pipe.rotation.x = Math.PI / 2;
+        pipe.position.set(px, WALL_H + 0.28, 35);
+        solidGroup.add(pipe);
+      });
+
+      // Level 1 出口钢门与发光门牌
+      const exitDoorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 2.8, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.65, roughness: 0.4, emissive: 0x0c2b20, emissiveIntensity: 0.7 })
+      );
+      exitDoorMesh.position.set(1, 1.4, 43.6);
+      solidGroup.add(exitDoorMesh);
+
+      const exitSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 0.78),
+        new THREE.MeshBasicMaterial({ map: makeExitSignTexture() })
+      );
+      exitSign.position.set(1, 3.22, 43.45);
+      exitSign.rotation.y = Math.PI;
+      solidGroup.add(exitSign);
+
+      const pExit = new THREE.PointLight(0xbbe8d6, 1.4, 18, 1.5);
+      pExit.position.set(1, 3.1, 38);
+      solidGroup.add(pExit);
+
+      // 线框地板网格
+      const grid = new THREE.GridHelper(84, 28, 0x2c4a46, 0x16262a);
+      grid.position.set(0, -0.02, 8);
+      wireGroup.add(grid);
+
+      // 线框出口节点
+      const exitNode = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), new THREE.MeshBasicMaterial({ color: 0x7ee2b8 }));
+      exitNode.position.set(1, 1.8, 42.5);
+      wireGroup.add(exitNode);
+
+      const camMarker = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfb7185 }));
+      wireGroup.add(camMarker);
+
+      // ------------------------------------------------------------------
+      // 区域速达列表
+      // ------------------------------------------------------------------
+      zonesList.innerHTML = "";
+      ZONES.forEach(z => {
+        const row = document.createElement("div");
+        row.className = "zone-row";
+        row.innerHTML = `
+          <span class="zone-dot" style="background:${z.color}"></span>
+          <div class="zone-meta">
+            <div class="zone-name">${z.name}</div>
+            <div class="zone-sub">${z.sub}</div>
+          </div>
+          <span class="zone-go">前往</span>
+        `;
+        row.addEventListener("click", () => {
+          walkState.pos.set(z.pos[0], EYE_H, z.pos[1]);
+          walkState.yaw = z.yaw;
+          walkState.pitch = z.pitch;
+          orbitState.target.set(z.pos[0], 1.2, z.pos[1]);
+          if (mode !== "walk") setMode("walk");
+          zonesDrawer.classList.remove("open");
+          zonesToggle.classList.remove("active");
+          showToast(`已到达：${z.name}`);
+        });
+        zonesList.appendChild(row);
+      });
+
+      function triggerExitLevel1() {
+        showToast("通向 Level 1 · 宜居地带（后续建模完成后自动跳转 ./level-001.html）", 2800);
+      }
+      exitPrompt.addEventListener("click", triggerExitLevel1);
+
+      // ------------------------------------------------------------------
+      // 三视角切换
+      // ------------------------------------------------------------------
+      let mode = "walk";
+      const orbitState = { theta: 0.42, phi: 0.72, radius: 52, target: new THREE.Vector3(0, 1.0, 6) };
+      const walkState = { pos: new THREE.Vector3(0, EYE_H, -20.5), yaw: Math.PI, pitch: -0.02 };
+
+      function setMode(next) {
+        mode = next;
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === next));
+        const isWire = next === "wire";
+        const isWalk = next === "walk";
+
+        solidGroup.visible = !isWire;
+        wireGroup.visible = isWire;
+        ceilGroup.visible = isWalk; // 微缩环绕自动隐藏吊顶，俯瞰所有 7 个分区！
+        scene.fog = isWire ? wireFog : (isWalk ? walkFog : orbitFog);
+        scene.background.setHex(isWire ? 0x060b12 : (isWalk ? 0x2d2712 : 0x14120a));
+        hemi.intensity = isWalk ? 0.78 : 1.15;
+        orbitDir.intensity = isWalk ? 0.0 : 0.85;
+
+        wireLegend.classList.toggle("show", isWire);
+        joystickEl.classList.toggle("show", isWalk);
+        controlHint.textContent = isWalk ? "左下摇杆移动 · 拖动转向" : "单指拖拽旋转 · 双指缩放";
+        if (!isWalk) exitPrompt.classList.remove("show");
+      }
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+      setMode("walk");
+
+      // ------------------------------------------------------------------
+      // 输入控制（键盘、摇杆、触控拖动、缩放）
+      // ------------------------------------------------------------------
+      const keys = {};
+      window.addEventListener("keydown", e => { keys[e.code] = true; });
+      window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+      const joyInput = { x: 0, y: 0, activeId: null };
+      const JOY_MAX = 32;
+      function updateJoy(cx0, cy0) {
+        const r = joystickEl.getBoundingClientRect();
+        let dx = cx0 - (r.left + r.width / 2);
+        let dy = cy0 - (r.top + r.height / 2);
+        const d = Math.hypot(dx, dy);
+        if (d > JOY_MAX) { dx = dx / d * JOY_MAX; dy = dy / d * JOY_MAX; }
+        joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyInput.x = dx / JOY_MAX;
+        joyInput.y = dy / JOY_MAX;
+      }
+      joystickEl.addEventListener("touchstart", e => { e.preventDefault(); const t = e.changedTouches[0]; joyInput.activeId = t.identifier; updateJoy(t.clientX, t.clientY); }, { passive: false });
+      joystickEl.addEventListener("touchmove", e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyInput.activeId) updateJoy(t.clientX, t.clientY); }, { passive: false });
+      function endJoy(e) { for (const t of e.changedTouches) if (t.identifier === joyInput.activeId) { joyInput.activeId = null; joyInput.x = 0; joyInput.y = 0; joystickKnob.style.transform = "translate(0,0)"; } }
+      joystickEl.addEventListener("touchend", endJoy);
+      joystickEl.addEventListener("touchcancel", endJoy);
+
+      const pointers = new Map();
+      let lastPinch = 0, downPos = { x: 0, y: 0 }, moved = false;
+      canvas.addEventListener("pointerdown", e => {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        downPos = { x: e.clientX, y: e.clientY }; moved = false;
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!pointers.has(e.pointerId)) return;
+        const p = pointers.get(e.pointerId);
+        const dx = e.clientX - p.x, dy = e.clientY - p.y;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) moved = true;
+
+        if (pointers.size === 2) {
+          const pts = Array.from(pointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinch > 0 && mode !== "walk") {
+            orbitState.radius = THREE.MathUtils.clamp(orbitState.radius + (lastPinch - dist) * 0.12, 14, 96);
+          }
+          lastPinch = dist;
+          return;
+        }
+        if (mode === "walk") {
+          walkState.yaw -= dx * 0.0044;
+          walkState.pitch = THREE.MathUtils.clamp(walkState.pitch - dy * 0.0038, -0.75, 0.75);
+        } else {
+          orbitState.theta -= dx * 0.0065;
+          orbitState.phi = THREE.MathUtils.clamp(orbitState.phi - dy * 0.0055, 0.18, 1.44);
+        }
+      });
+      function upPtr(e) {
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) lastPinch = 0;
+        if (!moved && mode !== "wire") {
+          const rc = new THREE.Raycaster();
+          rc.setFromCamera(new THREE.Vector2((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1), camera);
+          if (rc.intersectObject(exitDoorMesh).length > 0) triggerExitLevel1();
+        }
+      }
+      canvas.addEventListener("pointerup", upPtr);
+      canvas.addEventListener("pointercancel", upPtr);
+      canvas.addEventListener("wheel", e => {
+        if (mode === "walk") return;
+        e.preventDefault();
+        orbitState.radius = THREE.MathUtils.clamp(orbitState.radius + e.deltaY * 0.04, 14, 96);
+      }, { passive: false });
+
+      function collides(x, z) {
+        const r = 0.42;
+        for (const c of colliders) {
+          if (x + r > c.x0 && x - r < c.x1 && z + r > c.z0 && z - r < c.z1) return true;
+        }
+        return false;
+      }
+
+      function updateZoneBadge() {
+        const x = walkState.pos.x, z = walkState.pos.z;
+        for (const zone of ZONES) {
+          const b = zone.bounds;
+          if (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]) {
+            zoneBadge.textContent = zone.name;
+            break;
+          }
+        }
+        // 靠近 Level 1 出口钢门提示
+        const nearExit = mode === "walk" && Math.hypot(x - 1, z - 43.2) < 4.5;
+        exitPrompt.classList.toggle("show", nearExit);
+      }
+
+      // ------------------------------------------------------------------
+      // 主循环
+      // ------------------------------------------------------------------
+      const clock = new THREE.Clock();
+      function resize() {
+        const w = window.innerWidth, h = window.innerHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+      }
+      window.addEventListener("resize", resize);
+      window.addEventListener("orientationchange", () => setTimeout(resize, 140));
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (mode === "walk") {
+          const speed = 5.4;
+          let fwd = 0, right = 0;
+          if (keys["KeyW"] || keys["ArrowUp"]) fwd += 1;
+          if (keys["KeyS"] || keys["ArrowDown"]) fwd -= 1;
+          if (keys["KeyD"] || keys["ArrowRight"]) right += 1;
+          if (keys["KeyA"] || keys["ArrowLeft"]) right -= 1;
+          fwd += -joyInput.y;
+          right += joyInput.x;
+
+          if (Math.abs(fwd) > 0.02 || Math.abs(right) > 0.02) {
+            const len = Math.hypot(fwd, right);
+            if (len > 1) { fwd /= len; right /= len; }
+            const fx = -Math.sin(walkState.yaw), fz = -Math.cos(walkState.yaw);
+            const rx = Math.cos(walkState.yaw), rz = -Math.sin(walkState.yaw);
+            const nx = THREE.MathUtils.clamp(walkState.pos.x + (fx * fwd + rx * right) * speed * dt, -35.2, 35.2);
+            const nz = THREE.MathUtils.clamp(walkState.pos.z + (fz * fwd + rz * right) * speed * dt, -23.2, 42.8);
+            if (!collides(nx, walkState.pos.z)) walkState.pos.x = nx;
+            if (!collides(walkState.pos.x, nz)) walkState.pos.z = nz;
+          }
+
+          camera.position.copy(walkState.pos);
+          camera.rotation.order = "YXZ";
+          camera.rotation.y = walkState.yaw;
+          camera.rotation.x = walkState.pitch;
+          camera.rotation.z = 0;
+          camMarker.position.set(walkState.pos.x, 1.2, walkState.pos.z);
+          updateZoneBadge();
+        } else {
+          const sp = orbitState.radius * Math.sin(orbitState.phi);
+          camera.position.set(
+            orbitState.target.x + sp * Math.sin(orbitState.theta),
+            orbitState.target.y + orbitState.radius * Math.cos(orbitState.phi),
+            orbitState.target.z + sp * Math.cos(orbitState.theta)
+          );
+          camera.lookAt(orbitState.target);
+          camMarker.position.set(walkState.pos.x, 1.2, walkState.pos.z);
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
   </script>
 </body>
 </html>
